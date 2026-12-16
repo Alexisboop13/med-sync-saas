@@ -7,37 +7,114 @@ Used by both the public self-booking flow (app/api/routes/booking.py) and the
 staff-facing appointments API (app/api/routes/appointments.py) so working-hours
 validation stays identical regardless of who is creating/moving the
 appointment.
+
+Zona horaria
+────────────
+Las citas se guardan siempre en UTC, pero `doctor.working_hours` y los días
+("hoy", "21/12") están en la hora local de la clínica (`clinic.timezone`,
+default America/Mexico_City). Toda comparación contra el horario o todo corte
+por día debe convertir primero a esa zona con los helpers de este módulo.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from typing import Iterator, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.clinic import Clinic
 from app.models.doctor import Doctor
 
 DAY_ABBR = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 _DAY_NAMES_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
+DEFAULT_TIMEZONE = "America/Mexico_City"
 
-def validate_working_hours(doctor: Doctor, starts_at: datetime, ends_at: datetime) -> None:
-    """Raise 422 if the requested slot falls outside the doctor's working_hours."""
+
+# ── Zona horaria de la clínica ────────────────────────────────────────────────
+
+def clinic_zone(tz_name: Optional[str]) -> ZoneInfo:
+    """ZoneInfo de la clínica; cae a America/Mexico_City si falta o es inválida."""
+    try:
+        return ZoneInfo(tz_name or DEFAULT_TIMEZONE)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(DEFAULT_TIMEZONE)
+
+
+async def get_clinic_zone(db: AsyncSession, clinic_id: uuid.UUID) -> ZoneInfo:
+    tz_name = (
+        await db.execute(select(Clinic.timezone).where(Clinic.id == clinic_id))
+    ).scalar_one_or_none()
+    return clinic_zone(tz_name)
+
+
+def to_local(dt: datetime, tz: ZoneInfo) -> datetime:
+    """Convierte a la hora local de la clínica (naive se interpreta como UTC)."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(tz)
+
+
+def local_day_start(d: date, tz: ZoneInfo) -> datetime:
+    """Instante UTC en que empieza el día `d` en la zona de la clínica."""
+    return datetime(d.year, d.month, d.day, tzinfo=tz).astimezone(timezone.utc)
+
+
+def local_day_bounds(d: date, tz: ZoneInfo) -> tuple[datetime, datetime]:
+    """[inicio, fin) en UTC del día local `d`."""
+    return local_day_start(d, tz), local_day_start(d + timedelta(days=1), tz)
+
+
+def iter_day_slots(
+    doctor: Doctor, d: date, tz: ZoneInfo, duration: timedelta
+) -> Iterator[tuple[datetime, datetime]]:
+    """Slots (inicio, fin) en UTC dentro del horario del doctor para el día local `d`."""
+    for block in (doctor.working_hours or {}).get(DAY_ABBR[d.weekday()], []):
+        try:
+            bsh, bsm = map(int, block["start"].split(":"))
+            beh, bem = map(int, block["end"].split(":"))
+        except (KeyError, ValueError, AttributeError):
+            continue
+        slot_start = datetime(d.year, d.month, d.day, bsh, bsm, tzinfo=tz).astimezone(timezone.utc)
+        block_end = datetime(d.year, d.month, d.day, beh, bem, tzinfo=tz).astimezone(timezone.utc)
+        while slot_start + duration <= block_end:
+            yield slot_start, slot_start + duration
+            slot_start += duration
+
+
+# ── Validación de horario ─────────────────────────────────────────────────────
+
+def validate_working_hours(
+    doctor: Doctor, starts_at: datetime, ends_at: datetime, tz: ZoneInfo
+) -> None:
+    """Raise 422 if the requested slot falls outside the doctor's working_hours.
+
+    `starts_at`/`ends_at` llegan en UTC; el horario del doctor está en la hora
+    local de la clínica (`tz`), así que se comparan ya convertidos.
+    """
+    local_start = to_local(starts_at, tz)
     working_hours = doctor.working_hours or {}
-    day_key = DAY_ABBR[starts_at.weekday()]
+    day_key = DAY_ABBR[local_start.weekday()]
     schedule = working_hours.get(day_key, [])
 
     if not schedule:
         raise HTTPException(
             status_code=422,
             detail=(
-                f"El doctor no atiende los {_DAY_NAMES_ES[starts_at.weekday()]}. "
+                f"El doctor no atiende los {_DAY_NAMES_ES[local_start.weekday()]}. "
                 "Por favor selecciona otro día."
             ),
         )
 
-    slot_start_minutes = starts_at.hour * 60 + starts_at.minute
-    slot_end_minutes = ends_at.hour * 60 + ends_at.minute
+    slot_start_minutes = local_start.hour * 60 + local_start.minute
+    # Duración real (no la hora de fin) para que una cita que cruza medianoche
+    # no "quepa" por accidente.
+    slot_end_minutes = slot_start_minutes + int((ends_at - starts_at).total_seconds() // 60)
 
     for block in schedule:
         try:

@@ -29,7 +29,13 @@ from app.models.medical_record import MedicalRecord
 from app.models.patient import Patient
 from app.models.user import Role
 from app.models.appointment_note import AppointmentNote
-from app.services.scheduling import DAY_ABBR as _DAY_ABBR
+from app.services.scheduling import (
+    get_clinic_zone,
+    iter_day_slots,
+    local_day_bounds,
+    local_day_start,
+    to_local,
+)
 from app.services.scheduling import validate_working_hours as _validate_working_hours
 from app.core.whatsapp import build_wa_link, format_confirmation_request
 from app.schemas.appointment import (
@@ -161,7 +167,8 @@ async def create_appointment(
     if doctor is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
 
-    _validate_working_hours(doctor, body.starts_at, body.ends_at)
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+    _validate_working_hours(doctor, body.starts_at, body.ends_at, tz)
     await _assert_no_overlap(ctx, body.doctor_id, body.starts_at, body.ends_at)
 
     appointment = Appointment(
@@ -248,20 +255,17 @@ async def list_appointments(
         base_filters.append(Appointment.patient_id == patient_id)
     if doctor_id is not None:
         base_filters.append(Appointment.doctor_id == doctor_id)
+    # Los días ("fecha", rangos) son días locales de la clínica, no días UTC.
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
     if fecha is not None:
-        day_start = datetime(fecha.year, fecha.month, fecha.day, tzinfo=timezone.utc)
-        day_end = day_start + timedelta(days=1)
+        day_start, day_end = local_day_bounds(fecha, tz)
         base_filters.append(Appointment.starts_at >= day_start)
         base_filters.append(Appointment.starts_at < day_end)
     else:
         if start_date is not None:
-            base_filters.append(
-                Appointment.starts_at >= datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-            )
+            base_filters.append(Appointment.starts_at >= local_day_start(start_date, tz))
         if end_date is not None:
-            base_filters.append(
-                Appointment.starts_at < datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc) + timedelta(days=1)
-            )
+            base_filters.append(Appointment.starts_at < local_day_start(end_date + timedelta(days=1), tz))
     if appt_status is not None:
         base_filters.append(Appointment.status == appt_status)
     if patient_q is not None and patient_q.strip():
@@ -312,8 +316,7 @@ async def get_agenda(
     _: AnyStaff,
     fecha: date = Query(..., description="Day to query (YYYY-MM-DD)"),
 ):
-    day_start = datetime(fecha.year, fecha.month, fecha.day, tzinfo=timezone.utc)
-    day_end = day_start + timedelta(days=1)
+    day_start, day_end = local_day_bounds(fecha, await get_clinic_zone(ctx.db, ctx.clinic_id))
 
     stmt = (
         select(Appointment)
@@ -378,18 +381,21 @@ _EXPORT_COLUMNS = [
 ]
 
 
-def _appt_row(appt: Appointment) -> list:
+def _appt_row(appt: Appointment, tz: ZoneInfo) -> list:
     patient_name = _decrypt_name(appt.patient.full_name_enc if appt.patient else None, "")
     doctor_name = ""
     if appt.doctor and appt.doctor.user:
         doctor_name = _decrypt_name(appt.doctor.user.full_name_enc, "")
+    # Fecha y horas en la zona de la clínica (en la DB están en UTC).
+    starts = to_local(appt.starts_at, tz)
+    ends = to_local(appt.ends_at, tz)
     return [
         str(appt.id),
         patient_name,
         doctor_name,
-        appt.starts_at.date().isoformat(),
-        appt.starts_at.strftime("%H:%M"),
-        appt.ends_at.strftime("%H:%M"),
+        starts.date().isoformat(),
+        starts.strftime("%H:%M"),
+        ends.strftime("%H:%M"),
         appt.status,
         appt.reason or "",
         appt.location.name if appt.location else "",
@@ -397,8 +403,8 @@ def _appt_row(appt: Appointment) -> list:
     ]
 
 
-def _build_export(appointments, fmt: str) -> Response:
-    today = datetime.now(timezone.utc).strftime("%Y%m%d")
+def _build_export(appointments, fmt: str, tz: ZoneInfo) -> Response:
+    today = datetime.now(tz).strftime("%Y%m%d")
     filename = f"appointments_{today}"
     if fmt == "xlsx":
         import openpyxl  # noqa: PLC0415
@@ -407,7 +413,7 @@ def _build_export(appointments, fmt: str) -> Response:
         ws.title = "Citas"
         ws.append(_EXPORT_COLUMNS)
         for appt in appointments:
-            ws.append(_appt_row(appt))
+            ws.append(_appt_row(appt, tz))
         buf = io.BytesIO()
         wb.save(buf)
         buf.seek(0)
@@ -420,7 +426,7 @@ def _build_export(appointments, fmt: str) -> Response:
     writer = csv.writer(buf)
     writer.writerow(_EXPORT_COLUMNS)
     for appt in appointments:
-        writer.writerow(_appt_row(appt))
+        writer.writerow(_appt_row(appt, tz))
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
@@ -554,6 +560,7 @@ async def export_appointments(
         )
         .where(Appointment.clinic_id == ctx.clinic_id)
     )
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
 
     if Role(current_user.role) == Role.DOCTOR:
         dr_result = await ctx.db.execute(
@@ -564,26 +571,22 @@ async def export_appointments(
         )
         doctor_profile = dr_result.scalar_one_or_none()
         if doctor_profile is None:
-            return _build_export([], fmt)
+            return _build_export([], fmt, tz)
         q = q.where(Appointment.doctor_id == doctor_profile.id)
     elif doctor_id is not None:
         q = q.where(Appointment.doctor_id == doctor_id)
 
     if start_date is not None:
-        q = q.where(
-            Appointment.starts_at >= datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        )
+        q = q.where(Appointment.starts_at >= local_day_start(start_date, tz))
     if end_date is not None:
-        q = q.where(
-            Appointment.starts_at < datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc) + timedelta(days=1)
-        )
+        q = q.where(Appointment.starts_at < local_day_start(end_date + timedelta(days=1), tz))
     if appt_status is not None:
         q = q.where(Appointment.status == appt_status)
 
     q = q.order_by(Appointment.starts_at)
     result = await ctx.db.execute(q)
     appointments = result.scalars().unique().all()
-    return _build_export(appointments, fmt)
+    return _build_export(appointments, fmt, tz)
 
 
 @router.get("/export/ics")
@@ -627,17 +630,12 @@ async def export_appointments_ics(
     elif doctor_id is not None:
         q = q.where(Appointment.doctor_id == doctor_id)
 
-    q_start = (
-        datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        if start_date else now - timedelta(days=7)
-    )
+    # Días locales de la clínica; los eventos .ics siguen saliendo en UTC (Z).
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+    q_start = local_day_start(start_date, tz) if start_date else now - timedelta(days=7)
     q = q.where(Appointment.starts_at >= q_start)
     if end_date is not None:
-        q_end = (
-            datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc)
-            + timedelta(days=1)
-        )
-        q = q.where(Appointment.starts_at < q_end)
+        q = q.where(Appointment.starts_at < local_day_start(end_date + timedelta(days=1), tz))
 
     q = q.order_by(Appointment.starts_at)
     result = await ctx.db.execute(q)
@@ -775,11 +773,13 @@ async def get_public_slots(
     if doctor is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor no encontrado.")
 
-    range_start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-    range_end = datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc) + timedelta(days=1)
+    tz = await get_clinic_zone(db, doctor.clinic_id)
+    range_start = local_day_start(start_date, tz)
+    range_end = local_day_start(end_date + timedelta(days=1), tz)
 
     result = await db.execute(
         select(Appointment).where(
+            Appointment.clinic_id == doctor.clinic_id,
             Appointment.doctor_id == doctor_id,
             Appointment.status.in_([s.value for s in ACTIVE_STATUSES]),
             Appointment.starts_at < range_end,
@@ -789,25 +789,13 @@ async def get_public_slots(
     booked = [(a.starts_at, a.ends_at) for a in result.scalars().all()]
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
-    working_hours = doctor.working_hours or {}
 
     slots: list[SlotItem] = []
     current = start_date
     while current <= end_date:
-        day_schedule = working_hours.get(_DAY_ABBR[current.weekday()], [])
-        for block in day_schedule:
-            try:
-                bsh, bsm = map(int, block["start"].split(":"))
-                beh, bem = map(int, block["end"].split(":"))
-            except (KeyError, ValueError):
-                continue
-            slot_start = datetime(current.year, current.month, current.day, bsh, bsm, tzinfo=timezone.utc)
-            block_end = datetime(current.year, current.month, current.day, beh, bem, tzinfo=timezone.utc)
-            while slot_start + duration <= block_end:
-                slot_end = slot_start + duration
-                if not any(bs < slot_end and be > slot_start for bs, be in booked):
-                    slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
-                slot_start = slot_end
+        for slot_start, slot_end in iter_day_slots(doctor, current, tz, duration):
+            if not any(bs < slot_end and be > slot_start for bs, be in booked):
+                slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
         current += timedelta(days=1)
 
     return SlotsResponse(doctor_id=doctor_id, slots=slots)
@@ -1349,7 +1337,8 @@ async def update_appointment(
         doctor = doctor_result.scalar_one_or_none()
         if doctor is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
-        _validate_working_hours(doctor, new_starts, new_ends)
+        tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+        _validate_working_hours(doctor, new_starts, new_ends, tz)
         await _assert_no_overlap(ctx, appointment.doctor_id, new_starts, new_ends, exclude_id=appointment_id)
 
     for field, value in updates.items():

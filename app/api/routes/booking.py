@@ -47,7 +47,7 @@ from app.models.doctor import Doctor
 from app.models.email_verification import EmailVerification
 from app.models.patient import Patient
 from app.schemas.appointment import SlotItem, SlotsResponse
-from app.services.scheduling import DAY_ABBR as _DAY_ABBR
+from app.services.scheduling import clinic_zone, iter_day_slots, local_day_start
 from app.services.scheduling import validate_working_hours as _validate_working_hours
 
 router = APIRouter(tags=["Public Booking"])
@@ -314,8 +314,10 @@ async def get_booking_slots(
     if doctor is None:
         raise HTTPException(status_code=404, detail="Doctor no encontrado.")
 
-    range_start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-    range_end = datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc) + timedelta(days=1)
+    # Días y horario del doctor en la zona de la clínica; los slots salen en UTC.
+    tz = clinic_zone(clinic.timezone)
+    range_start = local_day_start(start_date, tz)
+    range_end = local_day_start(end_date + timedelta(days=1), tz)
 
     booked_result = await db.execute(
         select(Appointment.starts_at, Appointment.ends_at).where(
@@ -329,28 +331,16 @@ async def get_booking_slots(
     booked = [(r.starts_at, r.ends_at) for r in booked_result.all()]
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
-    working_hours = doctor.working_hours or {}
     now = datetime.now(timezone.utc)
 
     slots: list[SlotItem] = []
     current = start_date
     while current <= end_date:
-        day_schedule = working_hours.get(_DAY_ABBR[current.weekday()], [])
-        for block in day_schedule:
-            try:
-                bsh, bsm = map(int, block["start"].split(":"))
-                beh, bem = map(int, block["end"].split(":"))
-            except (KeyError, ValueError):
-                continue
-            slot_start = datetime(current.year, current.month, current.day, bsh, bsm, tzinfo=timezone.utc)
-            block_end = datetime(current.year, current.month, current.day, beh, bem, tzinfo=timezone.utc)
-            while slot_start + duration <= block_end:
-                slot_end = slot_start + duration
-                # Skip slots in the past (add 15-min buffer)
-                if slot_start > now + timedelta(minutes=15):
-                    if not any(bs < slot_end and be > slot_start for bs, be in booked):
-                        slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
-                slot_start = slot_end
+        for slot_start, slot_end in iter_day_slots(doctor, current, tz, duration):
+            # Skip slots in the past (add 15-min buffer)
+            if slot_start > now + timedelta(minutes=15):
+                if not any(bs < slot_end and be > slot_start for bs, be in booked):
+                    slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
         current += timedelta(days=1)
 
     return SlotsResponse(doctor_id=doctor_id, slots=slots)
@@ -424,7 +414,7 @@ async def create_public_booking(
         raise HTTPException(status_code=422, detail="La cita debe ser en el futuro.")
 
     # Validate time slot is within doctor's working hours
-    _validate_working_hours(doctor, body.starts_at, body.ends_at)
+    _validate_working_hours(doctor, body.starts_at, body.ends_at, clinic_zone(clinic.timezone))
 
     # Overlap check (service layer guard)
     await _assert_no_overlap(db, clinic.id, body.doctor_id, body.starts_at, body.ends_at)
