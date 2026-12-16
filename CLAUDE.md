@@ -534,3 +534,14 @@ async def get_patient(...):
 - [ ] Horario laboral del doctor validado antes de confirmar la cita.
 - [ ] Reprogramación ocurre dentro de una transacción con `flush()` antes del `commit()`.
 - [ ] Cita cancelada → slot liberado inmediatamente (status fuera de `ACTIVE_STATUSES`).
+
+---
+
+## Reglas de trabajo
+
+- Estoy en Windows (PowerShell). Para pruebas locales uso Neon "medsync-dev", no Docker.
+- Nunca digas que algo funciona sin mostrar la salida real del comando o una captura.
+- Si no pudiste probar algo, dilo claro; no lo des por bueno.
+- No hagas merge a main sin que yo lo apruebe: main se publica solo en Render.
+- No escribas secretos ni cadenas de conexión en el repo ni en el chat.
+- Si algo pide pagar o tarjeta, detente y avísame.
