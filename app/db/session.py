@@ -7,7 +7,9 @@ engine = create_async_engine(
     max_overflow=settings.DB_MAX_OVERFLOW,
     echo=False,
     connect_args={
-        "server_settings": {"search_path": "public"}
+        "server_settings": {"search_path": "public"},
+        # Segundos máximos para establecer la conexión (asyncpg; default 60).
+        "timeout": 10,
     },
 )
 

@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # IMPORTAR CADA MODELO PARA QUE SE REGISTREN EN Base.metadata
 
 # VERIFICAR QUE SE CARGARON LAS TABLAS
-print("🔍 Tablas detectadas por Alembic:")
+print("Tablas detectadas por Alembic:")
 for table_name in Base.metadata.tables.keys():
     print(f"   - {table_name}")
 
@@ -76,7 +76,13 @@ def run_migrations_online():
         from app.core.config import settings
         url = _to_sync_url(settings.DATABASE_URL)
 
-    connectable = create_engine(url, pool_pre_ping=True)
+    # connect_timeout: libpq lo aplica por cada IP del host; si una no responde
+    # pasa a la siguiente en vez de quedarse colgado indefinidamente.
+    connectable = create_engine(
+        url,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 10},
+    )
 
     with connectable.connect() as connection:
         context.configure(
