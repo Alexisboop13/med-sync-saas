@@ -17,6 +17,7 @@ from app.models.appointment import ACTIVE_STATUSES, Appointment
 from app.models.doctor import Doctor
 from app.models.user import User
 from app.schemas.appointment import SlotItem, SlotsResponse
+from app.services.scheduling import get_clinic_zone, iter_day_slots, local_day_bounds, local_day_start
 from app.schemas.doctor import (
     DoctorAvailableResponse,
     DoctorCreate,
@@ -202,12 +203,13 @@ async def get_available_slots(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
 
-    day_start = datetime(slot_date.year, slot_date.month,
-                         slot_date.day, tzinfo=timezone.utc)
-    day_end = day_start + timedelta(days=1)
+    # Día local de la clínica; el horario del doctor está en esa zona.
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+    day_start, day_end = local_day_bounds(slot_date, tz)
 
     booked_result = await ctx.db.execute(
         select(Appointment).where(
+            Appointment.clinic_id == ctx.clinic_id,
             Appointment.doctor_id == doctor_id,
             Appointment.status.in_([s.value for s in ACTIVE_STATUSES]),
             Appointment.starts_at < day_end,
@@ -217,25 +219,11 @@ async def get_available_slots(
     booked = [(a.starts_at, a.ends_at) for a in booked_result.scalars().all()]
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
-    day_schedule = (doctor.working_hours or {}).get(
-        _DAY_ABBR[slot_date.weekday()], [])
 
     slots: list[SlotItem] = []
-    for block in day_schedule:
-        try:
-            bsh, bsm = map(int, block["start"].split(":"))
-            beh, bem = map(int, block["end"].split(":"))
-        except (KeyError, ValueError):
-            continue
-        slot_start = datetime(slot_date.year, slot_date.month,
-                              slot_date.day, bsh, bsm, tzinfo=timezone.utc)
-        block_end = datetime(slot_date.year, slot_date.month,
-                             slot_date.day, beh, bem, tzinfo=timezone.utc)
-        while slot_start + duration <= block_end:
-            slot_end = slot_start + duration
-            if not any(bs < slot_end and be > slot_start for bs, be in booked):
-                slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
-            slot_start = slot_end
+    for slot_start, slot_end in iter_day_slots(doctor, slot_date, tz, duration):
+        if not any(bs < slot_end and be > slot_start for bs, be in booked):
+            slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
 
     return SlotsResponse(doctor_id=doctor_id, slots=slots)
 
@@ -389,17 +377,12 @@ async def get_doctor_calendar_ics(
         )
     )
 
-    q_start = (
-        datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
-        if start_date else now - timedelta(days=7)
-    )
+    # Días locales de la clínica; los eventos .ics siguen saliendo en UTC (Z).
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+    q_start = local_day_start(start_date, tz) if start_date else now - timedelta(days=7)
     q = q.where(Appointment.starts_at >= q_start)
     if end_date is not None:
-        q_end = (
-            datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc)
-            + timedelta(days=1)
-        )
-        q = q.where(Appointment.starts_at < q_end)
+        q = q.where(Appointment.starts_at < local_day_start(end_date + timedelta(days=1), tz))
 
     q = q.order_by(Appointment.starts_at)
     result = await ctx.db.execute(q)
