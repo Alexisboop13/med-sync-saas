@@ -3918,6 +3918,34 @@
     } catch { return {}; }
   }
 
+  // ── Fechas en la zona de la clínica ────────────────────────────────────
+  // Las citas llegan en UTC; "hoy", "este mes" y el día de una cita se
+  // calculan en clinic.timezone (lo da /users/me). toISOString() da la fecha
+  // UTC: después de las 18:00 en CDMX ya es "mañana" y no se debe usar.
+  let _clinicTz = localStorage.getItem('clinic_timezone') || 'America/Mexico_City';
+
+  function clinicDateStr(d = new Date()) {
+    try {
+      const parts = {};
+      new Intl.DateTimeFormat('en-CA', { timeZone: _clinicTz, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(d).forEach(p => { parts[p.type] = p.value; });
+      return `${parts.year}-${parts.month}-${parts.day}`;
+    } catch (_) {
+      return localDateStr(d);
+    }
+  }
+
+  // YYYY-MM-DD con la fecha local del navegador (para Date armados en hora local).
+  function localDateStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // Suma días a un 'YYYY-MM-DD' sin pasar por ninguna zona horaria.
+  function addDaysStr(ymd, n) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  }
+
   function authHeaders() {
     return {
       'Content-Type': 'application/json',
@@ -4152,13 +4180,10 @@
   }
 
   function _initDashFilters() {
-    const now   = new Date();
-    const y     = now.getFullYear();
-    const m     = String(now.getMonth() + 1).padStart(2, '0');
-    const today = now.toISOString().split('T')[0];
+    const today = clinicDateStr();
     const sd = document.getElementById('filter-start-date');
     const ed = document.getElementById('filter-end-date');
-    if (sd && !sd.value) sd.value = `${y}-${m}-01`;
+    if (sd && !sd.value) sd.value = `${today.slice(0, 7)}-01`;
     if (ed && !ed.value) ed.value = today;
   }
 
@@ -4170,11 +4195,8 @@
   }
 
   function resetDashboardFilters() {
-    const now   = new Date();
-    const y     = now.getFullYear();
-    const m     = String(now.getMonth() + 1).padStart(2, '0');
-    const today = now.toISOString().split('T')[0];
-    document.getElementById('filter-start-date').value  = `${y}-${m}-01`;
+    const today = clinicDateStr();
+    document.getElementById('filter-start-date').value  = `${today.slice(0, 7)}-01`;
     document.getElementById('filter-end-date').value    = today;
     document.getElementById('filter-doctor').value      = '';
     document.getElementById('filter-status').value      = '';
@@ -4274,8 +4296,8 @@
   }
 
   async function _loadTodayAppointments() {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayFmt = new Date().toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const todayStr = clinicDateStr();
+    const todayFmt = new Date().toLocaleDateString('es-MX', { timeZone: _clinicTz, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     const lbl = document.getElementById('today-date-label');
     if (lbl) lbl.textContent = todayFmt.charAt(0).toUpperCase() + todayFmt.slice(1);
 
@@ -4409,9 +4431,7 @@
   }
 
   function _normaliseDashboard(data, rows, filters) {
-    const now      = new Date();
-    const curYear  = now.getFullYear();
-    const curMonth = now.getMonth() + 1;
+    const [curYear, curMonth] = clinicDateStr().split('-').map(Number);
 
     let totalScheduled = 0, totalCompleted = 0, totalCanceled = 0;
     rows.forEach(r => {
@@ -4471,17 +4491,17 @@
     const raw = await res.json();
     const appts = Array.isArray(raw) ? raw : (raw.items || raw.data || []);
 
-    const todayStr  = new Date().toISOString().split('T')[0];
-    const now       = new Date();
-    const monthStr  = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    const todayStr  = clinicDateStr();
+    const monthStr  = todayStr.slice(0, 7);
 
     let todayCount = 0, monthCount = 0;
     const byStatus = {}, byMonth = {}, byDoctor = {};
 
     appts.forEach(a => {
       const dt   = a.starts_at || a.appointment_datetime || a.datetime || a.scheduled_at || a.date || '';
-      const date = dt.slice(0, 10);
-      const mon  = dt.slice(0, 7);
+      const parsed = dt ? new Date(dt) : null;
+      const date = parsed && !isNaN(parsed) ? clinicDateStr(parsed) : '';
+      const mon  = date.slice(0, 7);
 
       if (date === todayStr) todayCount++;
       if (mon === monthStr)  monthCount++;
@@ -4626,18 +4646,22 @@
 
   async function _loadDailyTrend() {
     const f = _getDashFilters();
-    const now = new Date();
-    const endDate   = f.endDate   || now.toISOString().split('T')[0];
-    const startDate = f.startDate || (() => {
-      const d = new Date(now); d.setDate(d.getDate() - 29); return d.toISOString().split('T')[0];
-    })();
-    const qs = new URLSearchParams({ start_date: startDate, end_date: endDate, limit: '500' });
+    const endDate   = f.endDate   || clinicDateStr();
+    const startDate = f.startDate || addDaysStr(endDate, -29);
+    // El API acepta limit ≤ 100: se pagina (antes pedía 500, recibía 422 y la gráfica no salía).
+    const qs = new URLSearchParams({ start_date: startDate, end_date: endDate, limit: '100' });
     if (f.doctorId) qs.set('doctor_id', f.doctorId);
     try {
-      const res = await fetch(`${API}/api/v1/appointments?${qs}`, { headers: authHeaders() });
-      if (!res.ok) return;
-      const raw   = await res.json();
-      const items = Array.isArray(raw) ? raw : (raw.items || []);
+      const items = [];
+      for (let offset = 0; offset < 1000; offset += 100) {
+        qs.set('offset', String(offset));
+        const res = await fetch(`${API}/api/v1/appointments?${qs}`, { headers: authHeaders() });
+        if (!res.ok) return;
+        const raw  = await res.json();
+        const page = Array.isArray(raw) ? raw : (raw.items || []);
+        items.push(...page);
+        if (page.length < 100) break;
+      }
       _renderChartDailyTrend(items, startDate, endDate);
     } catch (_) {}
   }
@@ -4649,17 +4673,12 @@
 
     // Build date range
     const days = [];
-    const cur = new Date(startDate + 'T00:00:00');
-    const end = new Date(endDate   + 'T23:59:59');
-    while (cur <= end) {
-      days.push(cur.toISOString().split('T')[0]);
-      cur.setDate(cur.getDate() + 1);
-    }
+    for (let cur = startDate; cur <= endDate; cur = addDaysStr(cur, 1)) days.push(cur);
 
     const byDay = {};
     days.forEach(d => { byDay[d] = { total: 0, completed: 0, canceled: 0 }; });
     items.forEach(a => {
-      const d = (a.starts_at || '').slice(0, 10);
+      const d = a.starts_at ? clinicDateStr(new Date(a.starts_at)) : '';
       if (!byDay[d]) return;
       byDay[d].total++;
       const s = (a.status || '').toLowerCase();
@@ -4990,6 +5009,10 @@
       const me = await res.json();
       _currentUserName = me.full_name || '';
       localStorage.setItem('user_full_name', _currentUserName);
+      if (me.clinic_timezone) {
+        _clinicTz = me.clinic_timezone;
+        localStorage.setItem('clinic_timezone', _clinicTz);
+      }
     } catch (_) {
       // Si falla, se mantiene el nombre en caché (o el saludo genérico).
     } finally {
@@ -7438,7 +7461,7 @@
     _renderConfirmRow(a);
 
     // Pre-fill edit panel inputs
-    const isoDate  = event.start ? event.start.toISOString().split('T')[0] : '';
+    const isoDate  = event.start ? localDateStr(event.start) : '';
     const startTm  = event.start ? event.start.toTimeString().slice(0, 5) : '';
     const endTm    = event.end   ? event.end.toTimeString().slice(0, 5)   : '';
     document.getElementById('ad-edit-date').value    = isoDate;
@@ -7784,7 +7807,7 @@
       _setEndFromStart(start);
     } else {
       const today = new Date();
-      document.getElementById('cal-appt-date').value  = today.toISOString().split('T')[0];
+      document.getElementById('cal-appt-date').value  = clinicDateStr(today);
       document.getElementById('cal-appt-start').value = '09:00';
       document.getElementById('cal-appt-end').value   = '10:00';
     }
@@ -8916,8 +8939,6 @@
 
   // ── Init ──────────────────────────────────────────────────────────────
   (function init() {
-    const today = new Date().toISOString().split('T')[0];
-
     // Check for password reset token in URL
     const urlParams = new URLSearchParams(window.location.search);
     const resetToken = urlParams.get('reset_token');

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, OwnerOnly, Role, TenantContext
+from app.api.deps import CurrentUser, DBSession, OwnerOnly, Role, TenantContext
 from app.core.crypto import decrypt, encrypt, make_search_hash
 from app.core.limiter import limiter
 from app.core.security import get_password_hash, verify_password
@@ -16,6 +16,7 @@ from app.models.audit_log import EventType
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
 from app.services.audit import log_audit
+from app.services.scheduling import get_clinic_zone
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -27,6 +28,11 @@ class UserListItem(BaseModel):
     email: str
     role: str
     is_active: bool
+
+
+class MeResponse(UserListItem):
+    # Zona IANA de la clínica: el frontend la usa para saber qué día es "hoy".
+    clinic_timezone: str
 
 
 class UserRolePatch(BaseModel):
@@ -69,11 +75,12 @@ async def list_users(
     return out
 
 
-@router.get("/me", response_model=UserListItem)
+@router.get("/me", response_model=MeResponse)
 @limiter.limit("60/minute")
 async def get_me(
     request: Request,
     current_user: CurrentUser,
+    db: DBSession,
 ):
     try:
         name = decrypt(current_user.full_name_enc)
@@ -83,12 +90,14 @@ async def get_me(
         email_val = decrypt(current_user.email_enc) if current_user.email_enc else ""
     except Exception:
         email_val = ""
-    return UserListItem(
+    tz = await get_clinic_zone(db, current_user.clinic_id)
+    return MeResponse(
         id=current_user.id,
         full_name=name,
         email=email_val,
         role=current_user.role,
         is_active=current_user.is_active,
+        clinic_timezone=tz.key,
     )
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -15,6 +15,7 @@ from app.models.appointment import Appointment, AppointmentStatus
 from app.models.doctor import Doctor
 from app.models.patient import Patient
 from app.models.user import User
+from app.services.scheduling import get_clinic_zone, local_day_bounds, local_day_start
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -58,9 +59,17 @@ class OwnerDashboardResponse(BaseModel):
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def _since_twelve_months() -> datetime:
-    now = datetime.now(timezone.utc)
-    return datetime(now.year - 1, now.month, 1, tzinfo=timezone.utc)
+# "Hoy", "este mes" y la agrupación por mes se calculan en la zona de la
+# clínica (clinic.timezone), no en UTC: una cita a las 18:30 en CDMX es
+# 00:30 UTC del día siguiente y debe contar en el día (y mes) local.
+
+def _local_today(tz) -> date:
+    return datetime.now(tz).date()
+
+
+def _since_twelve_months(tz) -> datetime:
+    today = _local_today(tz)
+    return local_day_start(date(today.year - 1, today.month, 1), tz)
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -72,10 +81,12 @@ async def get_owner_dashboard(
 ):
     db = ctx.db
     clinic_id = ctx.clinic_id
-    now = datetime.now(timezone.utc)
-    today_start = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
-    today_end = today_start + timedelta(days=1)
-    month_start = datetime(now.year, now.month, 1, tzinfo=timezone.utc)
+    tz = await get_clinic_zone(db, clinic_id)
+    today = _local_today(tz)
+    today_start, today_end = local_day_bounds(today, tz)
+    month_start = local_day_start(today.replace(day=1), tz)
+    next_month = date(today.year + (today.month == 12), today.month % 12 + 1, 1)
+    month_end = local_day_start(next_month, tz)
 
     total_patients, total_doctors = await _count_patients_and_doctors(db, clinic_id)
 
@@ -88,7 +99,10 @@ async def get_owner_dashboard(
                 ), else_=None)
             ).label("today"),
             func.count(
-                case((Appointment.starts_at >= month_start, 1), else_=None)
+                case((
+                    (Appointment.starts_at >= month_start) & (Appointment.starts_at < month_end),
+                    1,
+                ), else_=None)
             ).label("this_month"),
             func.count(
                 case((Appointment.status.in_(["scheduled", "confirmed", "in_progress"]), 1), else_=None)
@@ -142,13 +156,14 @@ async def get_dashboard(
     db = ctx.db
     clinic_id = ctx.clinic_id
 
+    tz = await get_clinic_zone(db, clinic_id)
     since: datetime = (
-        datetime(start_date.year, start_date.month, start_date.day, tzinfo=timezone.utc)
+        local_day_start(start_date, tz)
         if start_date is not None
-        else _since_twelve_months()
+        else _since_twelve_months(tz)
     )
     until: Optional[datetime] = (
-        datetime(end_date.year, end_date.month, end_date.day, tzinfo=timezone.utc) + timedelta(days=1)
+        local_day_bounds(end_date, tz)[1]
         if end_date is not None
         else None
     )
@@ -172,7 +187,8 @@ async def get_dashboard(
         doctor_filter = filter_doctor_id
 
     # ── 1. Appointments by month ──────────────────────────────────────────────
-    trunc = func.date_trunc("month", Appointment.starts_at)
+    # timezone(zona, timestamptz) da la hora local de la clínica → el mes local.
+    trunc = func.date_trunc("month", func.timezone(tz.key, Appointment.starts_at))
     appt_q = (
         select(
             func.extract("year", trunc).label("year"),
@@ -220,7 +236,7 @@ async def get_dashboard(
     ]
 
     # ── 2. New patients by month ──────────────────────────────────────────────
-    p_trunc = func.date_trunc("month", Patient.created_at)
+    p_trunc = func.date_trunc("month", func.timezone(tz.key, Patient.created_at))
     patient_q = (
         select(
             func.extract("year", p_trunc).label("year"),
