@@ -8073,7 +8073,9 @@
         const err = await res.json().catch(() => ({}));
         throw new Error(_apiErrMsg(err, `Error ${res.status}`));
       }
-      const list = await res.json();
+      // El API responde paginado: { total, limit, offset, items }.
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data.items || []);
       if (!list.length) {
         tbody.innerHTML = `<tr><td colspan="${colCount}"><div class="empty-state">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -8093,8 +8095,10 @@
             <td>${_escHtml(doctor)}</td>
           </tr>`;
         }
-        const notasText = r.observations
-          ? (r.observations.length > 80 ? r.observations.slice(0, 80) + '…' : r.observations)
+        // El API serializa con el alias de la columna (observations_enc), ya descifrado.
+        const obs = r.observations ?? r.observations_enc ?? '';
+        const notasText = obs
+          ? (obs.length > 80 ? obs.slice(0, 80) + '…' : obs)
           : '';
         const notas = notasText ? _escHtml(notasText) : '<span style="color:#9ca3af;">Sin notas</span>';
         const pdfBtn = r.s3_pdf_key
