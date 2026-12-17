@@ -13,28 +13,42 @@
   <style>
     /* ── Reset & base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Sistema de diseño (tema claro, igual que la página de inicio):
+       un solo acento (--blue), grises neutros, tarjetas blancas con borde fino.
+       Rojo/verde/ámbar solo para estados y acciones peligrosas. */
     :root {
-      --blue:       #5bb3d9;
-      --blue-dark:  #7dc9ea;
-      --blue-mid:   #4da8d0;
-      --blue-light: #16242c;
-      --gray-50:    #0a0a0a;
-      --gray-100:   #171717;
-      --gray-200:   #2a2a2a;
-      --gray-400:   #7a7a7a;
-      --gray-600:   #a3a3a3;
-      --gray-800:   #f2f2f2;
-      --red:        #e5696e;
-      --green:      #3fb96a;
-      --orange:     #f5a623;
+      --blue:       #1a7db0;
+      --blue-dark:  #0f5a80;
+      --blue-mid:   #156a96;
+      --blue-light: #e8f3f9;
+      --gray-50:    #f7f8fa;
+      --gray-100:   #f1f3f6;
+      --gray-200:   #e2e6eb;
+      --gray-400:   #8a929d;
+      --gray-600:   #5b6470;
+      --gray-800:   #111418;
+      --red:        #c9372c;
+      --green:      #1f8f4e;
+      --orange:     #c26a06;
       --wine:       #7a2036;
-      --amber:      #e0c454;
-      --teal:       #5fc9c0;
-      --white:      #141414;
+      --amber:      #a86b00;
+      --teal:       #0f7f86;
+      --white:      #ffffff;
       --radius:     12px;
-      --shadow:     0 2px 16px rgba(0,0,0,.45), 0 1px 4px rgba(0,0,0,.3);
-      --shadow-md:  0 4px 24px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+      --shadow:     0 1px 2px rgba(17,20,24,.04), 0 8px 24px rgba(17,20,24,.06);
+      --shadow-md:  0 2px 4px rgba(17,20,24,.05), 0 12px 32px rgba(17,20,24,.10);
       --transition: .18s ease;
+      /* Espacios (escala 4/8) */
+      --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+      --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
+      /* Tamaños de letra */
+      --fs-title: 1.5rem;    /* título de pantalla (1.25rem en celular) */
+      --fs-card:  1.0625rem; /* título de tarjeta */
+      --fs-body:  .9375rem;  /* texto */
+      --fs-small: .8125rem;  /* texto pequeño */
+      /* Barra de navegación inferior (celular) */
+      --bottom-nav-h: 64px;
+      color-scheme: light;
     }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -415,36 +429,8 @@
     .sidebar-footer .tab-btn:hover { color: var(--blue); background: var(--blue-light); }
     .sidebar-footer .tab-btn.active { background: var(--blue); color: #fff; }
 
-    /* ── Sidebar responsive: en mobile se convierte en una barra inferior
-       fija (ícono + texto corto) en vez de rail lateral — no le quita
-       espacio al contenido porque pasa a position:fixed. ── */
-    @media (max-width: 768px) {
-      .sidebar {
-        position: fixed; left: 0; right: 0; bottom: 0; top: auto;
-        width: 100%; height: auto;
-        flex-direction: row;
-        border-right: none; border-top: 1px solid var(--gray-200);
-        box-shadow: 0 -2px 10px rgba(0,0,0,.06);
-        z-index: 150;
-        padding-bottom: env(safe-area-inset-bottom, 0);
-      }
-      .sidebar-brand { display: none; }
-      .tab-nav { flex-direction: row; flex: 1; padding: 0; gap: 0; overflow: visible; }
-      .tab-btn {
-        flex-direction: column; flex: 1; width: auto;
-        justify-content: center; align-items: center;
-        gap: .2rem; padding: .45rem .2rem; border-radius: 0;
-        min-height: 54px;
-      }
-      .tab-label { display: block; font-size: .62rem; white-space: nowrap; }
-      #tab-btn-doctores { display: none !important; }
-      .sidebar-footer { flex-shrink: 0; width: auto; padding: 0; border-top: none; }
-      .sidebar-footer .tab-btn { padding: .45rem .7rem; }
-      .navbar { padding: 0 1rem; }
-      .container { padding: 1.25rem 1rem 4.5rem; }
-      .fab { bottom: calc(54px + 24px + env(safe-area-inset-bottom, 0)); }
-      .toast-container { bottom: calc(54px + 12px + env(safe-area-inset-bottom, 0)); }
-    }
+    /* La barra inferior del celular y el menú "Más" están en el bloque
+       "Base y estructura", al final de esta hoja. */
 
     /* ── Tamaños táctiles mínimos en mobile (44px) e inputs a 16px para que
        iOS no haga zoom automático al enfocar un campo. ── */
@@ -1079,26 +1065,6 @@
     .fab.visible { display: flex; }
 
     /* ── Reportar falla o idea ── */
-    .fb-trigger {
-      position: fixed;
-      left: 20px;
-      bottom: 20px;
-      z-index: 140;
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      padding: .5rem .85rem;
-      border-radius: 999px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      color: var(--gray-800);
-      font-size: .8rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(0,0,0,.12);
-      opacity: .92;
-    }
-    .fb-trigger:hover { opacity: 1; border-color: var(--blue); color: var(--blue); }
     .fb-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
     .fb-tabs button { flex: 1; }
     .fb-kind { display: flex; gap: .5rem; }
@@ -1118,10 +1084,6 @@
     .fb-item { border: 1px solid var(--gray-200); border-radius: 8px; padding: .65rem .75rem; }
     .fb-item-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .78rem; color: var(--gray-400); margin-bottom: .3rem; }
     .fb-item-body { white-space: pre-wrap; word-break: break-word; font-size: .88rem; }
-    @media (max-width: 767px) {
-      .fb-trigger { left: 12px; bottom: calc(54px + 16px + env(safe-area-inset-bottom, 0)); padding: .55rem; }
-      .fb-trigger .fb-trigger-label { display: none; }
-    }
 
     /* ── Analytics / Dashboard ── */
     .kpi-grid {
@@ -1917,6 +1879,133 @@
       .lp-footer-inner { max-width: 1200px; flex-direction: row; justify-content: space-between; align-items: center; }
     }
 
+    /* ══════════════════════ BASE Y ESTRUCTURA DE LA APP ══════════════════════
+       Va al final para ganar en la cascada. Breakpoints únicos: 640 y 1024.
+       Celular (<640): barra inferior + menú "Más" (popover).
+       Tablet y compu (≥640): barra lateral blanca. */
+    #dashboard-page { background: var(--gray-50); color: var(--gray-800); min-height: 100vh; font-size: var(--fs-body); }
+
+    /* ── Barra lateral ── */
+    .sidebar { width: 240px; background: var(--white); border-right: 1px solid var(--gray-200); box-shadow: none; }
+    .sidebar-brand { color: var(--gray-800); font-size: 1.125rem; font-weight: 750; padding: var(--sp-6) var(--sp-6) var(--sp-4); }
+    .sidebar-brand svg { color: var(--blue); }
+    .tab-nav { gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); }
+    .tab-btn {
+      min-height: 44px; padding: 0 var(--sp-3); gap: var(--sp-3);
+      border-radius: 10px; font-size: var(--fs-body); font-weight: 600; color: var(--gray-600);
+    }
+    .tab-btn:hover { background: var(--gray-100); color: var(--gray-800); }
+    .tab-btn.active, .sidebar-footer .tab-btn.active { background: var(--blue-light); color: var(--blue-dark); }
+    .tab-btn.active svg { color: var(--blue); }
+    .nav-more-btn, .nav-more-title { display: none; }
+
+    /* Pie de la barra lateral = contenido del menú "Más". En compu se ve siempre:
+       se anulan los estilos de popover del navegador. */
+    #nav-more {
+      position: static; inset: auto; margin: 0; width: auto; height: auto; max-height: none;
+      overflow: visible; background: transparent; color: inherit;
+      display: flex; flex-direction: column; gap: var(--sp-1);
+      border: 0; border-top: 1px solid var(--gray-200);
+      padding: var(--sp-3) var(--sp-3) var(--sp-4);
+    }
+    .sidebar-footer .tab-btn { color: var(--gray-600); }
+    .sidebar-footer .tab-btn:hover { background: var(--gray-100); color: var(--gray-800); }
+    .nav-action {
+      display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 44px;
+      padding: 0 var(--sp-3); border: 0; border-radius: 10px; background: none; cursor: pointer;
+      font: inherit; font-size: var(--fs-body); font-weight: 600; color: var(--gray-600); text-align: left;
+    }
+    .nav-action:hover { background: var(--gray-100); color: var(--gray-800); }
+    .nav-action svg { flex-shrink: 0; }
+    #nav-more .navbar-user {
+      display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2);
+      margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-3) 0; border-top: 1px solid var(--gray-200);
+      font-size: var(--fs-small); color: var(--gray-600);
+    }
+    #navbar-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-logout {
+      min-height: 40px; border: 1px solid var(--gray-200); border-radius: 10px; background: var(--white);
+      color: var(--gray-800); font-size: var(--fs-small); font-weight: 600; font-family: inherit;
+    }
+    .btn-logout:hover { background: var(--gray-100); color: var(--red); border-color: var(--red); }
+
+    /* ── Contenido y título de pantalla ── */
+    .dashboard-main { background: var(--gray-50); }
+    .container { padding: var(--sp-8); max-width: calc(1200px + 2 * var(--sp-8)); margin: 0 auto; }
+    .page-title {
+      display: flex; align-items: center; margin: 0 0 var(--sp-6);
+      font-size: var(--fs-title); font-weight: 750; letter-spacing: -.02em; line-height: 1.2; color: var(--gray-800);
+    }
+    .page-title-text { display: none; }
+    .container:has(#tab-citas.active)         .page-title-text[data-for="tab-citas"],
+    .container:has(#tab-pacientes.active)     .page-title-text[data-for="tab-pacientes"],
+    .container:has(#tab-expedientes.active)   .page-title-text[data-for="tab-expedientes"],
+    .container:has(#tab-doctores.active)      .page-title-text[data-for="tab-doctores"],
+    .container:has(#tab-configuracion.active) .page-title-text[data-for="tab-configuracion"] { display: inline; }
+
+    /* ── Botón flotante (nuevo paciente / cita / doctor / expediente) ── */
+    .fab { right: var(--sp-6); bottom: var(--sp-6); box-shadow: 0 6px 20px rgba(26,125,176,.35); }
+
+    /* ── Aviso flotante (toast) en tema claro ── */
+    .toast { background: var(--gray-800); color: #fff; box-shadow: var(--shadow-md); }
+
+    /* ── Tablet: barra lateral más angosta ── */
+    @media (min-width: 640px) and (max-width: 1023.98px) {
+      .sidebar { width: 208px; }
+      .container { padding: var(--sp-6); }
+    }
+
+    /* ── Celular: barra inferior + menú "Más" ── */
+    @media (max-width: 639.98px) {
+      .sidebar {
+        position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 150;
+        width: 100%; height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        flex-direction: row; overflow: visible;
+        border-right: 0; border-top: 1px solid var(--gray-200);
+      }
+      .sidebar-brand { display: none; }
+      .tab-nav { flex-direction: row; flex: 1; gap: 0; padding: 0 var(--sp-1); overflow: visible; }
+      .tab-nav .tab-btn, .nav-more-btn {
+        flex: 1 1 0; min-width: 0; height: 100%; min-height: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        padding: 0 2px; border: 0; border-radius: 0; background: none;
+        font: inherit; font-size: 11px; font-weight: 600; color: var(--gray-600); cursor: pointer;
+      }
+      .tab-nav .tab-btn:hover, .nav-more-btn:hover { background: none; color: var(--gray-800); }
+      .tab-nav .tab-btn.active { background: none; color: var(--blue); }
+      .tab-nav .tab-label, .nav-more-btn .tab-label { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      /* "Más" se marca como activo si la pantalla actual está dentro del menú */
+      .sidebar:has(#nav-more .tab-btn.active) .nav-more-btn,
+      .nav-more-btn:popover-open { color: var(--blue); }
+
+      /* Menú "Más": hoja que sube desde abajo, por encima de todo */
+      #nav-more { display: none; }
+      #nav-more:popover-open {
+        display: flex; position: fixed; inset: auto 0 0 0; width: 100%; max-height: 80vh; overflow-y: auto;
+        background: var(--white); border: 0; border-radius: 16px 16px 0 0;
+        padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 32px rgba(17,20,24,.16);
+      }
+      #nav-more::backdrop { background: rgba(17,20,24,.35); }
+      .nav-more-title {
+        display: block; margin: 0 0 var(--sp-2); padding: 0 var(--sp-3);
+        font-size: var(--fs-small); font-weight: 700; color: var(--gray-400); text-transform: none;
+      }
+      #nav-more .tab-btn, #nav-more .nav-action { min-height: 52px; font-size: 1rem; }
+      #nav-more .btn-logout { min-height: 48px; font-size: var(--fs-body); }
+
+      /* Contenido: márgenes de 16 px y espacio abajo para la barra y el botón flotante */
+      .container {
+        padding: var(--sp-4) var(--sp-4) calc(var(--bottom-nav-h) + 56px + var(--sp-8) + env(safe-area-inset-bottom, 0px));
+      }
+      .page-title { font-size: 1.25rem; margin-bottom: var(--sp-4); }
+
+      /* El botón flotante queda arriba de la barra inferior, sin taparla */
+      .fab { right: var(--sp-4); bottom: calc(var(--bottom-nav-h) + var(--sp-4) + env(safe-area-inset-bottom, 0px)); }
+      .toast-container { bottom: calc(var(--bottom-nav-h) + 56px + var(--sp-6) + env(safe-area-inset-bottom, 0px)); }
+    }
+
   </style>
 </head>
 <body>
@@ -2264,79 +2353,97 @@
 <!-- ═══════════════════════════ DASHBOARD PAGE ═══════════════════════ -->
 <div id="dashboard-page">
   <div class="dashboard-shell">
-    <!-- Sidebar: marca + navegación vertical -->
+    <!-- Navegación. Compu: barra lateral (secciones arriba; administración,
+         reportar y sesión abajo). Celular: barra inferior con las 4 secciones
+         diarias + "Más", que abre #nav-more como hoja inferior (popover HTML,
+         sin JS: se cierra al tocar fuera, con ESC o al elegir una opción). -->
     <aside class="sidebar">
       <a class="sidebar-brand" href="#">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
           <path d="M9 11.5a3 3 0 0 0 6 0"/>
         </svg>
-        <span class="sidebar-brand-text">DentalSync</span>
+        <span class="sidebar-brand-text">Med-Sync</span>
       </a>
 
-      <!-- ── Tab navigation ── -->
-      <nav class="tab-nav">
+      <!-- ── Secciones de uso diario ── -->
+      <nav class="tab-nav" aria-label="Secciones">
         <button class="tab-btn active" data-tab="tab-inicio" onclick="switchTab('tab-inicio')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 22 9 12 15 12 15 22"/>
           </svg>
           <span class="tab-label">Inicio</span>
         </button>
         <button class="tab-btn" data-tab="tab-citas" onclick="switchTab('tab-citas')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
           <span class="tab-label">Agenda</span>
         </button>
         <button class="tab-btn" data-tab="tab-pacientes" onclick="switchTab('tab-pacientes')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
           </svg>
           <span class="tab-label">Pacientes</span>
         </button>
-        <button class="tab-btn" data-tab="tab-doctores" id="tab-btn-doctores" onclick="switchTab('tab-doctores')" style="display:none;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="tab-btn" data-tab="tab-expedientes" onclick="switchTab('tab-expedientes')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span class="tab-label">Expedientes</span>
+        </button>
+        <!-- Solo en celular: abre el menú "Más" -->
+        <button type="button" class="nav-more-btn" popovertarget="nav-more" aria-label="Más opciones">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
+          <span class="tab-label">Más</span>
+        </button>
+      </nav>
+
+      <!-- ── Administración, reportar y sesión (compu: al pie de la barra; celular: menú "Más") ── -->
+      <div id="nav-more" class="sidebar-footer" popover>
+        <p class="nav-more-title">Más opciones</p>
+        <button class="tab-btn" data-tab="tab-doctores" id="tab-btn-doctores" onclick="switchTab('tab-doctores')" popovertarget="nav-more" popovertargetaction="hide" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
             <line x1="12" y1="11" x2="12" y2="15"/><line x1="10" y1="13" x2="14" y2="13"/>
           </svg>
           <span class="tab-label">Doctores</span>
         </button>
-        <button class="tab-btn" data-tab="tab-expedientes" onclick="switchTab('tab-expedientes')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-          </svg>
-          <span class="tab-label">Expedientes</span>
-        </button>
-      </nav>
-
-      <!-- Configuración: separada, hasta abajo — no es de uso diario -->
-      <div class="sidebar-footer">
-        <button class="tab-btn" data-tab="tab-configuracion" id="tab-btn-configuracion" onclick="switchTab('tab-configuracion')" style="display:none;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="tab-btn" data-tab="tab-configuracion" id="tab-btn-configuracion" onclick="switchTab('tab-configuracion')" popovertarget="nav-more" popovertargetaction="hide" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
           <span class="tab-label">Configuración</span>
         </button>
+        <!-- Reportar falla o idea (antes era un botón flotante) -->
+        <button id="fb-trigger" class="nav-action" type="button" onclick="openFeedbackModal()" popovertarget="nav-more" popovertargetaction="hide"
+                title="Reportar falla o idea">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="tab-label fb-trigger-label">Reportar falla o idea</span>
+        </button>
+        <div class="navbar-user">
+          <span id="navbar-email"></span>
+          <button class="btn-logout" onclick="logout()" popovertarget="nav-more" popovertargetaction="hide">Cerrar sesión</button>
+        </div>
       </div>
     </aside>
 
     <div class="dashboard-main">
-      <!-- Navbar (topbar delgada: solo usuario/logout) -->
-      <nav class="navbar">
-        <div class="navbar-user">
-          <span id="navbar-email"></span>
-          <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
-        </div>
-      </nav>
-
       <!-- Main content -->
-      <div class="container">
-        <p class="section-title" id="page-kicker">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-          </svg>
-          Panel de control
-        </p>
+      <main class="container" id="main-content">
+        <!-- Título de la pantalla: el CSS muestra el que corresponde a la pestaña activa.
+             En Inicio el JS lo oculta (ahí va el saludo). -->
+        <h1 class="page-title" id="page-kicker">
+          <span class="page-title-text" data-for="tab-citas">Agenda</span>
+          <span class="page-title-text" data-for="tab-pacientes">Pacientes</span>
+          <span class="page-title-text" data-for="tab-expedientes">Expedientes</span>
+          <span class="page-title-text" data-for="tab-doctores">Doctores</span>
+          <span class="page-title-text" data-for="tab-configuracion">Configuración</span>
+        </h1>
 
     <!-- ═══ TAB: INICIO ═══ -->
     <div id="tab-inicio" class="tab-panel active">
@@ -3061,15 +3168,10 @@
 
     </div><!-- /tab-configuracion -->
 
-      </div><!-- /container -->
+      </main><!-- /container -->
     </div><!-- /dashboard-main -->
   </div><!-- /dashboard-shell -->
 
-  <!-- ═══ Reportar falla o idea (visible en todas las pantallas con sesión) ═══ -->
-  <button id="fb-trigger" class="fb-trigger" type="button" onclick="openFeedbackModal()"
-          title="Reportar falla o idea" aria-label="Reportar falla o idea">
-    <span aria-hidden="true">💬</span><span class="fb-trigger-label">Reportar falla o idea</span>
-  </button>
 </div><!-- /dashboard-page -->
 
 <!-- ═══ MODAL: Reportar falla o idea ═══ -->
