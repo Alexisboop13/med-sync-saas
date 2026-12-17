@@ -19,15 +19,17 @@ from typing import List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app.api.deps import DBSession, SuperAdmin
+from app.core.config import settings
 from app.core.crypto import decrypt
 from app.core.limiter import limiter
 from app.models.appointment import Appointment
 from app.models.audit_log import AuditLog, EventType
 from app.models.clinic import Clinic, PlanTier, SubscriptionStatus
 from app.models.feedback_report import FeedbackReport
+from app.models.medical_record_file import MedicalRecordFile
 from app.models.user import User
 from app.services import clinic_admin
 from app.services.audit import log_audit
@@ -50,6 +52,16 @@ class AdminClinicRow(BaseModel):
     appts_last_7d: int
     last_login_at: Optional[datetime]
     created_at: datetime
+
+
+class AdminStorage(BaseModel):
+    """Solo totales: nunca archivos, nombres ni datos de pacientes."""
+    db_bytes: int              # tamaño total de la base (pg_database_size)
+    files_bytes: int           # suma del tamaño original de los archivos
+    files_table_bytes: int     # lo que ocupa la tabla en disco (cifrado + índices)
+    files_count: int
+    limit_bytes: int           # plan gratis de Neon: 1 GB por proyecto
+    used_pct: float            # db_bytes / limit_bytes
 
 
 class ExtendTrialBody(BaseModel):
@@ -196,6 +208,26 @@ async def extend_clinic_trial(
 async def suspend_clinic(request: Request, clinic_id: uuid.UUID, db: DBSession, admin: SuperAdmin):
     return await _apply(request, db, admin, clinic_id, EventType.ADMIN_CLINIC_SUSPENDED,
                         clinic_admin.suspend)
+
+
+# ── Espacio (cuándo pasar los archivos a Backblaze) ───────────────────────────
+
+@router.get("/storage", response_model=AdminStorage)
+@limiter.limit("60/minute")
+async def storage_usage(request: Request, db: DBSession, _: SuperAdmin):
+    db_bytes = (await db.execute(text("SELECT pg_database_size(current_database())"))).scalar_one()
+    table_bytes = (
+        await db.execute(text("SELECT COALESCE(pg_total_relation_size(to_regclass('medical_record_files')), 0)"))
+    ).scalar_one()
+    files_count, files_bytes = (
+        await db.execute(select(func.count(MedicalRecordFile.id), func.coalesce(func.sum(MedicalRecordFile.size_bytes), 0)))
+    ).one()
+    limit_bytes = settings.DB_STORAGE_LIMIT_MB * 1024 * 1024
+    return AdminStorage(
+        db_bytes=int(db_bytes), files_bytes=int(files_bytes), files_table_bytes=int(table_bytes),
+        files_count=int(files_count), limit_bytes=limit_bytes,
+        used_pct=round(100 * int(db_bytes) / limit_bytes, 1),
+    )
 
 
 # ── Reportes de fallas e ideas ────────────────────────────────────────────────

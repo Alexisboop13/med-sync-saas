@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     S3_BUCKET_RECORDS:     str = "medical-records-dev"
     S3_PRESIGNED_URL_TTL:  int = 300
 
+    # Límite de almacenamiento de la base (plan gratis de Neon: 1 GB por proyecto).
+    # Solo se usa para el % que muestra el panel de superadmin.
+    DB_STORAGE_LIMIT_MB:   int = 1024
+
     # ── Stripe ────────────────────────────────────────────────────────────────
     STRIPE_SECRET_KEY:     str = ""
     STRIPE_WEBHOOK_SECRET: str = ""

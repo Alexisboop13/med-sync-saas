@@ -202,6 +202,43 @@ def decrypt(ciphertext_b64: str) -> str:
     return plaintext_bytes.decode("utf-8")
 
 
+# ── Binary payloads (archivos de expedientes) ─────────────────────────────────
+
+def encrypt_bytes(data: bytes) -> tuple[bytes, int]:
+    """
+    Encrypt raw bytes (PDF / imagen) with the current active key.
+
+    Same wire format as `encrypt()` but returned as raw bytes (no base64) so it
+    can live in a BYTEA column without the 33 % base64 overhead:
+        version(1) | iv(12) | ct_with_tag(N+16)
+    Returns (wire_bytes, key_version).
+    """
+    if not isinstance(data, (bytes, bytearray)):
+        raise EncryptionError(f"encrypt_bytes() expects bytes, got {type(data).__name__}.")
+    entry = _current_key()
+    iv = os.urandom(IV_LEN)
+    try:
+        ct_with_tag: bytes = AESGCM(entry.raw).encrypt(iv, bytes(data), None)
+    except Exception as exc:
+        raise EncryptionError("Encryption failed.") from exc
+    return struct.pack("B", entry.version) + iv + ct_with_tag, entry.version
+
+
+def decrypt_bytes(wire: bytes) -> bytes:
+    """Inverse of `encrypt_bytes()`. Raises DecryptionError on any failure."""
+    wire = bytes(wire)
+    if len(wire) < 1 + IV_LEN + TAG_LEN:
+        raise DecryptionError("Ciphertext too short.")
+    version = struct.unpack("B", wire[:1])[0]
+    entry = _key_for_version(version)
+    try:
+        return AESGCM(entry.raw).decrypt(wire[1 : 1 + IV_LEN], wire[1 + IV_LEN :], None)
+    except InvalidTag:
+        raise DecryptionError("GCM authentication tag mismatch — data may have been tampered with.")
+    except Exception as exc:
+        raise DecryptionError("Decryption failed.") from exc
+
+
 # ── Search hash (HMAC-SHA256) ──────────────────────────────────────────────────
 
 def make_search_hash(value: str) -> str:

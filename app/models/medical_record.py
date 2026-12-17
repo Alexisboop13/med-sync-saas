@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from app.models.patient import Patient
     from app.models.doctor import Doctor
     from app.models.appointment import Appointment
+    from app.models.medical_record_file import MedicalRecordFile
 
 
 class MedicalRecord(TenantBase):
@@ -176,6 +177,16 @@ class MedicalRecord(TenantBase):
         "Appointment",
         back_populates="medical_records",
         lazy="select",
+    )
+
+    # Archivo adjunto guardado en la base (cifrado). Sin el expediente no tiene sentido.
+    file: Mapped[Optional["MedicalRecordFile"]] = relationship(
+        "MedicalRecordFile",
+        back_populates="record",
+        lazy="select",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
     # ── Composite indexes ─────────────────────────────────────────────────────
