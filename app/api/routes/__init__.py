@@ -15,11 +15,13 @@ from app.api.routes.clinics import router as clinics_router
 from app.api.routes.billing import router as billing_router
 from app.api.routes.webhooks import router as webhooks_router
 from app.api.routes.reschedule_requests import router as reschedule_requests_router
+from app.api.routes.feedback import router as feedback_router
+from app.api.routes.admin import router as admin_router
 
 __all__ = [
     "auth_router", "patients_router", "doctors_router", "appointments_router",
     "medical_records_router", "analytics_router", "locations_router", "users_router",
     "health_router", "internal_router", "public_page_router", "booking_router",
     "verify_router", "clinics_router", "billing_router", "webhooks_router",
-    "reschedule_requests_router",
+    "reschedule_requests_router", "feedback_router", "admin_router",
 ]

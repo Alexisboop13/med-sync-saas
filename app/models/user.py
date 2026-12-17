@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from app.models.doctor import Doctor
     from app.models.audit_log import AuditLog
     from app.models.appointment import Appointment
+    from app.models.feedback_report import FeedbackReport
 
 
 # ── Role enum ─────────────────────────────────────────────────────────────────
@@ -124,6 +125,17 @@ class User(TenantBase):
         comment="Soft-disable without deleting. get_current_user() rejects inactive users.",
     )
 
+    # Marca de superadmin del producto (panel /admin). Solo se escribe desde el
+    # servidor con scripts/make_superadmin.py: ningún schema de entrada ni
+    # endpoint la acepta. require_superadmin exige además el correo en
+    # settings.SUPERADMIN_EMAILS.
+    is_superadmin: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+
     # ── Relationships ─────────────────────────────────────────────────────────
     clinic: Mapped["Clinic"] = relationship(
         "Clinic",
@@ -154,6 +166,14 @@ class User(TenantBase):
         foreign_keys="[AuditLog.actor_id]",
         back_populates="actor",
         lazy="select",
+    )
+
+    # Reportes de fallas/ideas enviados por este usuario (sobreviven a su baja: SET NULL)
+    feedback_reports: Mapped[List["FeedbackReport"]] = relationship(
+        "FeedbackReport",
+        back_populates="user",
+        lazy="select",
+        passive_deletes=True,
     )
 
     # ── Composite indexes ─────────────────────────────────────────────────────

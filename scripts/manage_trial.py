@@ -16,13 +16,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
 from app.core.config import settings
 from app.db.session import AsyncSessionLocal, engine
-from app.models.clinic import Clinic, PlanTier, SubscriptionStatus
+from app.models.clinic import Clinic
+from app.services import clinic_admin
 
 
 async def _get_clinic(db, slug: str) -> Clinic:
@@ -59,9 +59,7 @@ async def cmd_start(args: argparse.Namespace) -> None:
     days = args.days if args.days is not None else settings.TRIAL_DAYS
     async with AsyncSessionLocal() as db:
         clinic = await _get_clinic(db, args.slug)
-        clinic.subscription_status = SubscriptionStatus.TRIALING
-        clinic.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=days)
-        clinic.past_due_since = None
+        clinic_admin.start_trial(clinic, days)
         await db.commit()
         print(f"✓  Prueba iniciada para '{args.slug}' — termina el {clinic.trial_ends_at.isoformat()}.")
 
@@ -69,11 +67,7 @@ async def cmd_start(args: argparse.Namespace) -> None:
 async def cmd_extend(args: argparse.Namespace) -> None:
     async with AsyncSessionLocal() as db:
         clinic = await _get_clinic(db, args.slug)
-        now = datetime.now(timezone.utc)
-        base = clinic.trial_ends_at if (clinic.trial_ends_at and clinic.trial_ends_at > now) else now
-        clinic.trial_ends_at = base + timedelta(days=args.days)
-        if clinic.subscription_status != SubscriptionStatus.TRIALING:
-            clinic.subscription_status = SubscriptionStatus.TRIALING
+        clinic_admin.extend_trial(clinic, args.days)
         await db.commit()
         print(f"✓  Prueba de '{args.slug}' extendida hasta el {clinic.trial_ends_at.isoformat()}.")
 
@@ -81,11 +75,7 @@ async def cmd_extend(args: argparse.Namespace) -> None:
 async def cmd_activate(args: argparse.Namespace) -> None:
     async with AsyncSessionLocal() as db:
         clinic = await _get_clinic(db, args.slug)
-        clinic.subscription_status = SubscriptionStatus.ACTIVE
-        clinic.trial_ends_at = None
-        clinic.past_due_since = None
-        if args.plan:
-            clinic.plan_tier = PlanTier(args.plan)
+        clinic_admin.activate(clinic, args.plan)
         await db.commit()
         print(f"✓  '{args.slug}' activada — plan: {clinic.plan_tier}.")
 
@@ -93,7 +83,7 @@ async def cmd_activate(args: argparse.Namespace) -> None:
 async def cmd_suspend(args: argparse.Namespace) -> None:
     async with AsyncSessionLocal() as db:
         clinic = await _get_clinic(db, args.slug)
-        clinic.subscription_status = SubscriptionStatus.SUSPENDED
+        clinic_admin.suspend(clinic)
         await db.commit()
         print(f"✓  '{args.slug}' suspendida.")
 

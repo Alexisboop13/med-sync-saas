@@ -366,6 +366,39 @@ async def get_public_appointment(
     return appointment
 
 
+# ── Superadmin (panel /admin) ─────────────────────────────────────────────────
+
+_NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+
+
+async def require_superadmin(
+    user: Annotated[object, Depends(get_current_user)],
+):
+    """
+    Acceso al panel del producto. Exige LAS DOS condiciones:
+      1. users.is_superadmin = true (solo lo pone scripts/make_superadmin.py), y
+      2. el correo del usuario está en settings.SUPERADMIN_EMAILS.
+
+    Parte de get_current_user (no de get_clinic): entra aunque su propia
+    clínica esté suspendida. Responde 404 (no 403) para no revelar que el
+    panel existe. Lista vacía → nadie entra.
+    """
+    from app.core.crypto import decrypt  # noqa: PLC0415
+
+    allowed = settings.superadmin_emails
+    if not allowed or not getattr(user, "is_superadmin", False):
+        raise _NOT_FOUND
+    # register cifra el correo a mano y la columna EncryptedString lo vuelve a
+    # cifrar: al leer queda una capa. Si no la hay, ya es texto plano.
+    try:
+        email = decrypt(user.email_enc)
+    except Exception:
+        email = user.email_enc or ""
+    if email.strip().lower() not in allowed:
+        raise _NOT_FOUND
+    return user
+
+
 # ── Typed aliases for cleaner route signatures ────────────────────────────────
 
 CurrentUser   = Annotated[object, Depends(get_current_user)]
@@ -374,3 +407,4 @@ OwnerOnly     = Annotated[object, Depends(require_role(Role.OWNER))]
 DoctorOrAbove = Annotated[object, Depends(require_role(Role.DOCTOR))]
 AnyStaff      = Annotated[object, Depends(require_role(Role.ASSISTANT))]
 DBSession     = Annotated[AsyncSession, Depends(get_db)]
+SuperAdmin    = Annotated[object, Depends(require_superadmin)]

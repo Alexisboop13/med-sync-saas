@@ -84,6 +84,9 @@ from app.models.appointment_note import AppointmentNote  # noqa: F401
 # ── 13. EmailVerification (system-level, no tenant FK) ────────────────────────
 from app.models.email_verification import EmailVerification  # noqa: F401
 
+# ── 14. FeedbackReport (FK → users, clinics) ─────────────────────────────────
+from app.models.feedback_report import FeedbackReport, FeedbackKind, FeedbackStatus  # noqa: F401
+
 # ── Public surface ─────────────────────────────────────────────────────────────
 __all__ = [
     # Bases
@@ -92,6 +95,7 @@ __all__ = [
     "Clinic", "User", "Doctor", "Patient", "Location",
     "Appointment", "AppointmentNote", "MedicalRecord", "AuditLog", "Notification",
     "RefreshToken", "PasswordResetToken", "RescheduleRequest", "EmailVerification",
+    "FeedbackReport", "FeedbackKind", "FeedbackStatus",
     # Enums / constants
     "PlanTier", "SubscriptionStatus", "Role",
     "AppointmentStatus", "ACTIVE_STATUSES", "CANCELED_STATUSES",

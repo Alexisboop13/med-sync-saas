@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Med-Sync · Administración</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #5bb3d9; --blue-light: #16242c;
+      --bg: #0a0a0a; --card: #141414; --line: #2a2a2a;
+      --muted: #7a7a7a; --text: #f2f2f2; --text-2: #a3a3a3;
+      --red: #e5696e; --green: #3fb96a; --orange: #f5a623; --amber: #e0c454;
+      --radius: 12px;
+    }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+    header.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
+    header.top h1 { font-size: 1.05rem; }
+    header.top a { color: var(--blue); text-decoration: none; font-size: .85rem; }
+    main { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; max-width: 1400px; margin: 0 auto; }
+    section.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .8rem; }
+    .card-head h2 { font-size: .95rem; }
+    .filters { display: flex; gap: .5rem; flex-wrap: wrap; }
+    select, input[type=number] { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .55rem; font: inherit; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.num { text-align: right; }
+    .slug { color: var(--muted); font-size: .78rem; }
+    .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+    .b-trial { background: rgba(91,179,217,.15); color: var(--blue); }
+    .b-active { background: rgba(63,185,106,.15); color: var(--green); }
+    .b-warn { background: rgba(245,166,35,.15); color: var(--orange); }
+    .b-off { background: rgba(229,105,110,.15); color: var(--red); }
+    .actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+    button.btn { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; padding: .35rem .65rem; font: inherit; font-size: .8rem; cursor: pointer; }
+    button.btn:hover { border-color: var(--blue); color: var(--blue); }
+    button.btn.primary { background: var(--blue); color: #0a0a0a; border-color: var(--blue); font-weight: 600; }
+    button.btn.danger:hover { border-color: var(--red); color: var(--red); }
+    button.btn:disabled { opacity: .5; cursor: wait; }
+    .fb-body { white-space: pre-wrap; word-break: break-word; max-width: 420px; }
+    .ua { color: var(--muted); font-size: .75rem; max-width: 180px; }
+    .state { padding: 2rem; text-align: center; color: var(--text-2); }
+    .hidden { display: none !important; }
+    /* Modal reutilizable */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+    .dialog { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); width: 100%; max-width: 420px; }
+    .dialog header { display: flex; justify-content: space-between; align-items: center; padding: .9rem 1rem; border-bottom: 1px solid var(--line); }
+    .dialog header h3 { font-size: .95rem; }
+    .dialog .x { background: none; border: none; color: var(--text-2); font-size: 1.3rem; cursor: pointer; }
+    .dialog .body { padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+    .dialog .foot { display: flex; justify-content: flex-end; gap: .5rem; padding: 0 1rem 1rem; }
+    .field-error { color: var(--red); font-size: .8rem; min-height: 1em; }
+    .toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .9rem; z-index: 60; }
+    .toast.ok { border-color: var(--green); } .toast.err { border-color: var(--red); }
+    @media (max-width: 767px) { main { padding: .75rem; } th, td { padding: .45rem; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>Med-Sync · Administración</h1>
+    <a href="/app">← Volver a la app</a>
+  </header>
+
+  <main id="admin-main">
+    <div id="state" class="state">Cargando…</div>
+
+    <section class="card hidden" id="clinics-card">
+      <div class="card-head">
+        <h2>Clínicas <span id="clinics-count" class="slug"></span></h2>
+        <button class="btn" type="button" onclick="loadClinics()">Actualizar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Clínica</th><th>Estado</th><th class="num">Días de prueba</th><th class="num">Usuarios</th>
+              <th class="num">Citas (7 días)</th><th>Último inicio de sesión</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="clinics-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card hidden" id="feedback-card">
+      <div class="card-head">
+        <h2>Fallas e ideas <span id="fb-count" class="slug"></span></h2>
+        <div class="filters">
+          <select id="fb-filter-clinic" aria-label="Filtrar por clínica" onchange="loadFeedback()">
+            <option value="">Todas las clínicas</option>
+          </select>
+          <select id="fb-filter-status" aria-label="Filtrar por estado" onchange="loadFeedback()">
+            <option value="">Todos los estados</option>
+            <option value="new">Nuevo</option>
+            <option value="in_review">En revisión</option>
+            <option value="resolved">Resuelto</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Fecha</th><th>Clínica</th><th>Tipo</th><th>Texto</th><th>Pantalla</th><th>Usuario</th><th>Navegador</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="fb-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal reutilizable: confirmar acción / pedir días -->
+  <div id="dlg" class="overlay hidden">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <header><h3 id="dlg-title"></h3><button class="x" type="button" aria-label="Cerrar" onclick="closeDialog()">&times;</button></header>
+      <div class="body">
+        <p id="dlg-text"></p>
+        <label id="dlg-days-wrap" class="hidden">Días a agregar
+          <input type="number" id="dlg-days" min="1" max="365" value="7" style="margin-left:.5rem;width:6rem;" />
+        </label>
+        <div class="field-error" id="dlg-error"></div>
+      </div>
+      <div class="foot">
+        <button class="btn" type="button" onclick="closeDialog()">Cancelar</button>
+        <button class="btn primary" type="button" id="dlg-ok">Confirmar</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+  'use strict';
+  const BASE = window.location.origin + '/api/v1';
+  const TZ = 'America/Mexico_City';
+  const token = () => localStorage.getItem('access_token') || localStorage.getItem('jwt_token');
+
+  const API = {
+    async req(method, path, body) {
+      const res = await fetch(BASE + path, {
+        method,
+        headers: { 'Authorization': `Bearer ${token()}`, 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
+      return res.json();
+    },
+    get(p) { return this.req('GET', p); },
+    post(p, b) { return this.req('POST', p, b); },
+    patch(p, b) { return this.req('PATCH', p, b); },
+  };
+
+  const STATUS = {
+    trial:         ['Prueba', 'b-trial'],
+    trial_expired: ['Prueba vencida', 'b-off'],
+    active:        ['Activa', 'b-active'],
+    past_due:      ['Pago pendiente', 'b-warn'],
+    suspended:     ['Suspendida', 'b-off'],
+    canceled:      ['Cancelada', 'b-off'],
+  };
+  const FB_STATUS = { new: 'Nuevo', in_review: 'En revisión', resolved: 'Resuelto' };
+  const FB_KIND = { bug: 'Falla', idea: 'Idea' };
+
+  function el(tag, props = {}, ...children) {
+    const n = document.createElement(tag);
+    Object.entries(props).forEach(([k, v]) => {
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.includes('-')) n.setAttribute(k, v); else n[k] = v;
+    });
+    children.forEach(c => n.append(c));
+    return n;
+  }
+  function fmt(dt) {
+    return dt ? new Date(dt).toLocaleString('es-MX', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  }
+  function toast(msg, kind = 'ok') {
+    const t = el('div', { class: `toast ${kind}`, text: msg });
+    document.body.append(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+  function setState(msg) {
+    const s = document.getElementById('state');
+    s.textContent = msg;
+    s.classList.toggle('hidden', !msg);
+  }
+
+  // ── Modal ───────────────────────────────────────────────────────────────
+  let _dlgAction = null;
+  function _onEsc(e) { if (e.key === 'Escape') closeDialog(); }
+  function openDialog({ title, text, askDays = false, onConfirm }) {
+    document.getElementById('dlg-title').textContent = title;
+    document.getElementById('dlg-text').textContent = text;
+    document.getElementById('dlg-days-wrap').classList.toggle('hidden', !askDays);
+    document.getElementById('dlg-error').textContent = '';
+    document.getElementById('dlg').classList.remove('hidden');
+    document.addEventListener('keydown', _onEsc);
+    _dlgAction = onConfirm;
+  }
+  function closeDialog() {
+    document.getElementById('dlg').classList.add('hidden');
+    document.removeEventListener('keydown', _onEsc);
+    _dlgAction = null;
+  }
+  document.getElementById('dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg') closeDialog(); });
+  document.getElementById('dlg-ok').addEventListener('click', async () => {
+    if (!_dlgAction) return;
+    const btn = document.getElementById('dlg-ok');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      await _dlgAction();
+      closeDialog();
+    } catch (err) {
+      document.getElementById('dlg-error').textContent = err.message || 'No se pudo completar la acción.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Confirmar';
+    }
+  });
+
+  // ── Clínicas ────────────────────────────────────────────────────────────
+  let _clinics = [];
+
+  function renderClinicRow(c) {
+    const [label, cls] = STATUS[c.status] || [c.status, 'b-warn'];
+    const actions = el('div', { class: 'actions' },
+      el('button', { class: 'btn', type: 'button', text: 'Activar', onclick: () => askActivate(c) }),
+      el('button', { class: 'btn', type: 'button', text: 'Alargar prueba', onclick: () => askExtend(c) }),
+      el('button', { class: 'btn danger', type: 'button', text: 'Suspender', onclick: () => askSuspend(c) }),
+    );
+    const tr = el('tr', { id: `clinic-${c.id}` },
+      el('td', {}, el('div', { text: c.name }), el('div', { class: 'slug', text: c.slug })),
+      el('td', {}, el('span', { class: `badge ${cls}`, text: label })),
+      el('td', { class: 'num', text: c.trial_days_remaining ?? '—' }),
+      el('td', { class: 'num', text: c.users }),
+      el('td', { class: 'num', text: c.appts_last_7d }),
+      el('td', { text: fmt(c.last_login_at) }),
+      el('td', {}, actions),
+    );
+    return tr;
+  }
+
+  function replaceClinic(updated) {
+    _clinics = _clinics.map(c => c.id === updated.id ? updated : c);
+    const old = document.getElementById(`clinic-${updated.id}`);
+    if (old) old.replaceWith(renderClinicRow(updated));
+  }
+
+  async function loadClinics() {
+    _clinics = await API.get('/admin/clinics');
+    const body = document.getElementById('clinics-body');
+    body.replaceChildren(..._clinics.map(renderClinicRow));
+    if (!_clinics.length) body.append(el('tr', {}, el('td', { colSpan: 7, class: 'state', text: 'No hay clínicas.' })));
+    document.getElementById('clinics-count').textContent = `(${_clinics.length})`;
+    const sel = document.getElementById('fb-filter-clinic');
+    const current = sel.value;
+    sel.replaceChildren(el('option', { value: '', text: 'Todas las clínicas' }),
+      ..._clinics.map(c => el('option', { value: c.id, text: c.name })));
+    sel.value = current;
+  }
+
+  function askActivate(c) {
+    openDialog({ title: 'Activar clínica', text: `¿Activar "${c.name}"? Quedará como plan de pago (${c.plan}) sin fecha de fin de prueba.`,
+      onConfirm: async () => { replaceClinic(await API.post(`/admin/clinics/${c.id}/activate`)); toast(`"${c.name}" activada.`); } });
+  }
+  function askExtend(c) {
+    openDialog({ title: 'Alargar prueba', text: `¿Cuántos días de prueba agregar a "${c.name}"?`, askDays: true,
+      onConfirm: async () => {
+        const days = parseInt(document.getElementById('dlg-days').value, 10);
+        if (!Number.isInteger(days) || days < 1 || days > 365) throw new Error('Escribe un número de días entre 1 y 365.');
+        replaceClinic(await API.post(`/admin/clinics/${c.id}/extend-trial`, { days }));
+        toast(`Prueba de "${c.name}" alargada ${days} días.`);
+      } });
+  }
+  function askSuspend(c) {
+    openDialog({ title: 'Suspender clínica', text: `¿Suspender "${c.name}"? Sus usuarios dejarán de poder usar la app.`,
+      onConfirm: async () => { replaceClinic(await API.post(`/admin/clinics/${c.id}/suspend`)); toast(`"${c.name}" suspendida.`); } });
+  }
+
+  // ── Fallas e ideas ──────────────────────────────────────────────────────
+  async function loadFeedback() {
+    const qs = new URLSearchParams();
+    const clinic = document.getElementById('fb-filter-clinic').value;
+    const status = document.getElementById('fb-filter-status').value;
+    if (clinic) qs.set('clinic_id', clinic);
+    if (status) qs.set('status', status);
+    const body = document.getElementById('fb-body');
+    try {
+      const items = await API.get('/admin/feedback' + (qs.toString() ? `?${qs}` : ''));
+      document.getElementById('fb-count').textContent = `(${items.length})`;
+      body.replaceChildren(...items.map(renderFeedbackRow));
+      if (!items.length) body.append(el('tr', {}, el('td', { colSpan: 8, class: 'state', text: 'Sin reportes con estos filtros.' })));
+    } catch (err) {
+      body.replaceChildren(el('tr', {}, el('td', { colSpan: 8, class: 'state', text: 'No se pudieron cargar los reportes.' })));
+    }
+  }
+
+  function renderFeedbackRow(r) {
+    const sel = el('select', { 'aria-label': 'Estado del reporte' },
+      ...Object.entries(FB_STATUS).map(([v, t]) => el('option', { value: v, text: t })));
+    sel.value = r.status;
+    sel.addEventListener('change', async () => {
+      sel.disabled = true;
+      try {
+        await API.patch(`/admin/feedback/${r.id}`, { status: sel.value });
+        toast('Estado actualizado.');
+        r.status = sel.value;
+      } catch (err) {
+        sel.value = r.status;
+        toast('No se pudo cambiar el estado.', 'err');
+      } finally {
+        sel.disabled = false;
+      }
+    });
+    const who = r.user_name ? `${r.user_name}${r.user_role ? ' (' + r.user_role + ')' : ''}` : '—';
+    return el('tr', {},
+      el('td', { text: fmt(r.created_at) }),
+      el('td', { text: r.clinic_name }),
+      el('td', {}, el('span', { class: `badge ${r.kind === 'bug' ? 'b-off' : 'b-trial'}`, text: FB_KIND[r.kind] || r.kind })),
+      el('td', {}, el('div', { class: 'fb-body', text: r.body })),
+      el('td', { text: r.screen || '—' }),
+      el('td', { text: who }),
+      el('td', {}, el('div', { class: 'ua', text: r.user_agent || '—' })),
+      el('td', {}, sel),
+    );
+  }
+
+  // ── Init ────────────────────────────────────────────────────────────────
+  (async function init() {
+    if (!token()) { setState('Inicia sesión en /app y vuelve a esta página.'); return; }
+    try {
+      await loadClinics();
+    } catch (err) {
+      setState(err.status === 401 ? 'Tu sesión expiró. Inicia sesión en /app y vuelve.' : 'No disponible.');
+      return;
+    }
+    setState('');
+    document.getElementById('clinics-card').classList.remove('hidden');
+    document.getElementById('feedback-card').classList.remove('hidden');
+    await loadFeedback();
+  })();
+  </script>
+</body>
+</html>

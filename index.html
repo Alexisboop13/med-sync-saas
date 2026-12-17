@@ -1070,6 +1070,51 @@
     .fab:active { transform: scale(.93); background: var(--blue-dark); }
     .fab.visible { display: flex; }
 
+    /* ── Reportar falla o idea ── */
+    .fb-trigger {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 140;
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .5rem .85rem;
+      border-radius: 999px;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      color: var(--gray-800);
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      opacity: .92;
+    }
+    .fb-trigger:hover { opacity: 1; border-color: var(--blue); color: var(--blue); }
+    .fb-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    .fb-tabs button { flex: 1; }
+    .fb-kind { display: flex; gap: .5rem; }
+    .fb-kind label {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: .4rem;
+      padding: .55rem; border: 1px solid var(--gray-200); border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    .fb-kind input { accent-color: var(--blue); width: auto; margin: 0; flex: none; }
+    .fb-kind label:has(input:checked) { border-color: var(--blue); color: var(--blue); }
+    .fb-warning {
+      background: rgba(224,196,84,.12); color: var(--amber); border: 1px solid rgba(224,196,84,.45);
+      border-radius: 8px; padding: .55rem .75rem; font-size: .82rem; margin-bottom: .9rem;
+    }
+    .fb-meta { font-size: .78rem; color: var(--gray-400); margin-top: .35rem; display: flex; justify-content: space-between; }
+    .fb-field-error { color: var(--red); font-size: .8rem; margin-top: .3rem; min-height: 1em; }
+    .fb-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; max-height: 55vh; overflow-y: auto; }
+    .fb-item { border: 1px solid var(--gray-200); border-radius: 8px; padding: .65rem .75rem; }
+    .fb-item-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .78rem; color: var(--gray-400); margin-bottom: .3rem; }
+    .fb-item-body { white-space: pre-wrap; word-break: break-word; font-size: .88rem; }
+    @media (max-width: 767px) {
+      .fb-trigger { left: 12px; bottom: calc(54px + 16px + env(safe-area-inset-bottom, 0)); padding: .55rem; }
+      .fb-trigger .fb-trigger-label { display: none; }
+    }
+
     /* ── Analytics / Dashboard ── */
     .kpi-grid {
       display: grid;
@@ -3229,7 +3274,51 @@
       </div><!-- /container -->
     </div><!-- /dashboard-main -->
   </div><!-- /dashboard-shell -->
+
+  <!-- ═══ Reportar falla o idea (visible en todas las pantallas con sesión) ═══ -->
+  <button id="fb-trigger" class="fb-trigger" type="button" onclick="openFeedbackModal()"
+          title="Reportar falla o idea" aria-label="Reportar falla o idea">
+    <span aria-hidden="true">💬</span><span class="fb-trigger-label">Reportar falla o idea</span>
+  </button>
 </div><!-- /dashboard-page -->
+
+<!-- ═══ MODAL: Reportar falla o idea ═══ -->
+<div id="fb-modal" class="modal-overlay" style="display:none;" onclick="closeFeedbackModalOverlay(event)">
+  <section class="modal-card" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <header class="modal-header">
+      <h3 id="fb-title">Reportar falla o idea</h3>
+      <button class="modal-close" type="button" onclick="closeFeedbackModal()" aria-label="Cerrar">&times;</button>
+    </header>
+    <div class="modal-body">
+      <nav class="fb-tabs">
+        <button type="button" class="btn btn-primary btn-sm" id="fb-tab-new" onclick="switchFeedbackView('new')">Enviar</button>
+        <button type="button" class="btn btn-outline btn-sm" id="fb-tab-mine" onclick="switchFeedbackView('mine')">Mis reportes</button>
+      </nav>
+
+      <form id="fb-form" novalidate>
+        <div class="fb-warning" role="note"><strong>No escribas datos de pacientes</strong> (nombres, teléfonos, diagnósticos). Describe la falla o la idea en general.</div>
+        <div class="form-group">
+          <span style="display:block;font-weight:600;margin-bottom:.35rem;">Tipo</span>
+          <div class="fb-kind">
+            <label><input type="radio" name="fb-kind" value="bug" checked /> Falla</label>
+            <label><input type="radio" name="fb-kind" value="idea" /> Idea</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fb-body">¿Qué pasó o qué propones? <span style="color:var(--red)">*</span></label>
+          <textarea id="fb-body" rows="5" maxlength="2000" placeholder="Ej. Al guardar una cita en la vista Día, el botón se queda cargando."></textarea>
+          <div class="fb-meta"><span>Pantalla: <strong id="fb-screen">—</strong></span><span id="fb-count">0 / 2000</span></div>
+          <div class="fb-field-error" id="fb-body-error"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="fb-submit-btn">Enviar reporte</button>
+      </form>
+
+      <div id="fb-mine" style="display:none;">
+        <ul class="fb-list" id="fb-mine-list"></ul>
+      </div>
+    </div>
+  </section>
+</div>
 
 <!-- ═══ FAB ═══ -->
 <button id="fab-new-patient" class="fab" onclick="fabAction()" title="Nuevo paciente" aria-label="Nuevo paciente">
@@ -5632,6 +5721,142 @@
     input.type = input.type === 'password' ? 'text' : 'password';
     btn.setAttribute('aria-label', input.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña');
   }
+
+  // ── Reportar falla o idea ───────────────────────────────────────────────
+  const _FB_STATUS = {
+    new:       { label: 'Nuevo',        badge: 'badge-blue'   },
+    in_review: { label: 'En revisión',  badge: 'badge-orange' },
+    resolved:  { label: 'Resuelto',     badge: 'badge-green'  },
+  };
+  const _FB_KIND = { bug: 'Falla', idea: 'Idea' };
+
+  function _currentScreenName() {
+    const active = document.querySelector('.tab-btn.active .tab-label') || document.querySelector('.tab-btn.active');
+    let name = active ? active.textContent.trim() : '';
+    const sub = document.querySelector('#tab-configuracion.active .sub-tab-btn.active');
+    if (sub) name += ' › ' + sub.textContent.trim();
+    return name.slice(0, 80);
+  }
+
+  function _closeFeedbackOnEsc(e) { if (e.key === 'Escape') closeFeedbackModal(); }
+
+  function openFeedbackModal() {
+    document.getElementById('fb-screen').textContent = _currentScreenName() || '—';
+    document.getElementById('fb-body-error').textContent = '';
+    switchFeedbackView('new');
+    document.getElementById('fb-modal').style.display = 'flex';
+    document.addEventListener('keydown', _closeFeedbackOnEsc);
+    setTimeout(() => document.getElementById('fb-body').focus(), 50);
+  }
+
+  function closeFeedbackModal() {
+    document.getElementById('fb-modal').style.display = 'none';
+    document.removeEventListener('keydown', _closeFeedbackOnEsc);
+  }
+
+  function closeFeedbackModalOverlay(e) {
+    if (e.target === document.getElementById('fb-modal')) closeFeedbackModal();
+  }
+
+  function switchFeedbackView(view) {
+    const isNew = view === 'new';
+    document.getElementById('fb-form').style.display = isNew ? '' : 'none';
+    document.getElementById('fb-mine').style.display = isNew ? 'none' : '';
+    document.getElementById('fb-tab-new').className  = `btn btn-sm ${isNew ? 'btn-primary' : 'btn-outline'}`;
+    document.getElementById('fb-tab-mine').className = `btn btn-sm ${isNew ? 'btn-outline' : 'btn-primary'}`;
+    if (!isNew) loadMyFeedback();
+  }
+
+  function validateFeedbackForm(data) {
+    const errors = {};
+    if (!data.body || data.body.length < 5) errors.body = 'Escribe al menos 5 caracteres.';
+    else if (data.body.length > 2000)       errors.body = 'Máximo 2000 caracteres.';
+    return errors;
+  }
+
+  async function loadMyFeedback() {
+    const list = document.getElementById('fb-mine-list');
+    list.replaceChildren();
+    const loading = document.createElement('li');
+    loading.className = 'fb-item';
+    loading.textContent = 'Cargando…';
+    list.appendChild(loading);
+    try {
+      const res = await fetch(`${API}/api/v1/feedback/mine`, { headers: authHeaders() });
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+      const items = await res.json();
+      list.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement('li');
+        empty.className = 'fb-item';
+        empty.textContent = 'Todavía no has enviado reportes.';
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(it => {
+        const li = document.createElement('li');
+        li.className = 'fb-item';
+        const head = document.createElement('div');
+        head.className = 'fb-item-head';
+        const meta = document.createElement('span');
+        const when = new Date(it.created_at).toLocaleString('es-MX', { timeZone: _clinicTz, dateStyle: 'medium', timeStyle: 'short' });
+        meta.textContent = `${_FB_KIND[it.kind] || it.kind} · ${when}${it.screen ? ' · ' + it.screen : ''}`;
+        const st = _FB_STATUS[it.status] || { label: it.status, badge: 'badge-gray' };
+        const badge = document.createElement('span');
+        badge.className = `badge ${st.badge}`;
+        badge.textContent = st.label;
+        head.append(meta, badge);
+        const body = document.createElement('div');
+        body.className = 'fb-item-body';
+        body.textContent = it.body;
+        li.append(head, body);
+        list.appendChild(li);
+      });
+    } catch (err) {
+      list.replaceChildren();
+      const li = document.createElement('li');
+      li.className = 'fb-item';
+      li.textContent = 'No se pudieron cargar tus reportes.';
+      list.appendChild(li);
+    }
+  }
+
+  document.getElementById('fb-body').addEventListener('input', (e) => {
+    document.getElementById('fb-count').textContent = `${e.target.value.length} / 2000`;
+    document.getElementById('fb-body-error').textContent = '';
+  });
+
+  document.getElementById('fb-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = {
+      kind:   document.querySelector('input[name="fb-kind"]:checked')?.value || 'bug',
+      body:   document.getElementById('fb-body').value.trim(),
+      screen: document.getElementById('fb-screen').textContent.replace(/^—$/, ''),
+    };
+    const errors = validateFeedbackForm(data);
+    document.getElementById('fb-body-error').textContent = errors.body || '';
+    if (Object.keys(errors).length) return;
+
+    const btn = document.getElementById('fb-submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+    try {
+      const res = await fetch(`${API}/api/v1/feedback`, {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(data),
+      });
+      if (res.status === 429) throw new Error('Enviaste muchos reportes seguidos. Intenta más tarde.');
+      if (!res.ok) throw new Error('No se pudo enviar el reporte.');
+      document.getElementById('fb-body').value = '';
+      document.getElementById('fb-count').textContent = '0 / 2000';
+      showToast('¡Gracias! Recibimos tu reporte.', 'success');
+      switchFeedbackView('mine');
+    } catch (err) {
+      showToast(err.message || 'No se pudo enviar el reporte.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar reporte';
+    }
+  });
 
   function logout() {
     localStorage.removeItem('access_token');

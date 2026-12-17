@@ -106,6 +106,16 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
+    # ── Superadmin (panel /admin) ─────────────────────────────────────────────
+    # Correos separados por coma. Para entrar al panel el usuario necesita
+    # además users.is_superadmin = true (solo se pone con scripts/make_superadmin.py).
+    # Vacío = nadie entra.
+    SUPERADMIN_EMAILS: str = ""
+
+    @property
+    def superadmin_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.SUPERADMIN_EMAILS.split(",") if e.strip()}
+
     # ── Public base URL ───────────────────────────────────────────────────────
     APP_BASE_URL: str = "http://localhost:8000"
 
