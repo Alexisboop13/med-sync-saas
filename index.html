@@ -8463,38 +8463,19 @@
     throw new Error(_apiErrMsg(err, fallback));
   }
 
-  // Crea (o completa) el expediente ligado a esta cita con lo escrito.
+  // Agrega lo escrito al expediente de esta cita (o lo crea). Lo resuelve el backend,
+  // así funciona aunque quien completa no sea el doctor del expediente.
   async function _cnSaveRecord(notes, diagnosis, treatment) {
-    if (!_cn.appt) {
-      _cn.appt = await _cnJson(await fetch(`${API}/api/v1/appointments/${_cn.apptId}`, { headers: authHeaders() }),
-        'No se pudo leer la cita.');
-    }
-    const a = _cn.appt;
-    const existing = await _cnJson(await fetch(
-      `${API}/api/v1/medical-records?appointment_id=${encodeURIComponent(_cn.apptId)}&limit=1`, { headers: authHeaders() }),
-      'No se pudo revisar el expediente de la cita.');
-    const rec = existing && (existing.items || [])[0];
-    const join = (prev, add) => [prev, add].filter(Boolean).join('\n');
-    if (rec) {
-      await _cnJson(await fetch(`${API}/api/v1/medical-records/${rec.id}`, {
-        method: 'PUT', headers: authHeaders(),
-        body: JSON.stringify({
-          ...(notes     && { observations: join(rec.observations ?? rec.observations_enc, notes) }),
-          ...(diagnosis && { diagnosis:    join(rec.diagnosis    ?? rec.diagnosis_enc,    diagnosis) }),
-          ...(treatment && { treatment:    join(rec.treatment    ?? rec.treatment_enc,    treatment) }),
-        }),
-      }), 'No se pudo actualizar el expediente.');
-    } else {
-      await _cnJson(await fetch(`${API}/api/v1/medical-records`, {
+    const r = await _cnJson(await fetch(
+      `${API}/api/v1/medical-records/by-appointment/${encodeURIComponent(_cn.apptId)}/append`, {
         method: 'POST', headers: authHeaders(),
         body: JSON.stringify({
-          patient_id: a.patient_id, doctor_id: a.doctor_id, appointment_id: _cn.apptId,
           ...(notes     && { observations: notes }),
           ...(diagnosis && { diagnosis }),
           ...(treatment && { treatment }),
         }),
-      }), 'No se pudo crear el expediente.');
-    }
+      }), 'No se pudo guardar en el expediente.');
+    return (r && r.action) || 'created';
   }
 
   async function submitCompleteWithNotes(skipNotes) {
@@ -8513,7 +8494,7 @@
       if (hasContent) {
         // 1. Expediente (diagnóstico / tratamiento / notas) ligado a la cita
         if (!_cn.recordSaved) {
-          await _cnSaveRecord(notes, diagnosis, treatment);
+          _cn.recordAction = await _cnSaveRecord(notes, diagnosis, treatment);
           _cn.recordSaved = true;
         }
         // 2. Nota en el historial de la cita
@@ -8537,7 +8518,10 @@
       closeApptDetailModal();
       if (calendar) calendar.refetchEvents();
       _refreshInicioIfActive();
-      showToast(hasContent ? 'Consulta completada. Notas y expediente guardados.' : 'Cita marcada como completada.', 'success');
+      showToast(!hasContent ? 'Cita marcada como completada.'
+        : _cn.recordAction === 'signed'
+          ? 'Consulta completada. El expediente de esta cita ya estaba firmado: lo escrito quedó como nota de la cita.'
+          : 'Consulta completada. Notas y expediente guardados.', 'success');
     } catch (err) {
       errEl.textContent   = err.message || 'No se pudo completar la consulta.';
       errEl.style.display = 'block';

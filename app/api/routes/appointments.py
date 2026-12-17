@@ -1044,6 +1044,13 @@ _STATUS_TRANSITIONS: dict[AppointmentStatus, frozenset[AppointmentStatus]] = {
 }
 
 
+_TRANSITION_ERRORS: dict[AppointmentStatus, str] = {
+    AppointmentStatus.COMPLETED: "Esta cita ya estaba completada.",
+    AppointmentStatus.CANCELED: "Esta cita está cancelada; ya no se puede cambiar.",
+    AppointmentStatus.CANCELED_BY_PATIENT: "El paciente canceló esta cita; ya no se puede cambiar.",
+}
+
+
 @router.patch("/{appointment_id}/status", response_model=AppointmentResponse)
 @limiter.limit("100/minute")
 async def patch_appointment_status(
@@ -1070,9 +1077,8 @@ async def patch_appointment_status(
     if target not in allowed:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                f"Cannot transition '{current}' → '{target}'. "
-                f"Allowed: {[s.value for s in allowed] or ['none — terminal state']}."
+            detail=_TRANSITION_ERRORS.get(
+                current, "Esta cita ya no se puede cambiar de estado."
             ),
         )
 

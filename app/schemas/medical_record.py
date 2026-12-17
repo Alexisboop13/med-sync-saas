@@ -36,6 +36,19 @@ class MedicalRecordUpdate(BaseModel):
         return v
 
 
+class AppointmentRecordAppend(BaseModel):
+    """Lo que se escribe al completar una cita; se agrega al expediente de la cita."""
+    diagnosis: Optional[str] = Field(None, max_length=20000)
+    treatment: Optional[str] = Field(None, max_length=20000)
+    observations: Optional[str] = Field(None, max_length=20000)
+
+
+class AppointmentRecordAppendResult(BaseModel):
+    """No devuelve el contenido del expediente: quien completa puede no ser su doctor."""
+    record_id: uuid.UUID
+    action: str  # "created" | "appended" | "signed" (firmado: no se tocó)
+
+
 class MedicalRecordResponse(BaseModel):
     id: uuid.UUID
     clinic_id: uuid.UUID

@@ -16,11 +16,14 @@ from app.core.config import settings
 from app.core.limiter import limiter
 from app.core.crypto import _load_keyring
 from app.models.audit_log import EventType
+from app.models.appointment import Appointment
 from app.models.doctor import Doctor
 from app.models.medical_record import MedicalRecord
 from app.models.patient import Patient
 from app.services.audit import log_audit
 from app.schemas.medical_record import (
+    AppointmentRecordAppend,
+    AppointmentRecordAppendResult,
     MedicalRecordCreate,
     MedicalRecordResponse,
     MedicalRecordUpdate,
@@ -193,6 +196,106 @@ async def storage_status(request: Request, ctx: TenantContext, _: AnyStaff):
         "max_mb": file_store.MAX_MB,
         "types": list(file_store.ALLOWED_TYPES),
     }
+
+
+@router.post(
+    "/by-appointment/{appointment_id}/append",
+    response_model=AppointmentRecordAppendResult,
+)
+@limiter.limit("100/minute")
+async def append_to_appointment_record(
+    request: Request,
+    appointment_id: uuid.UUID,
+    body: AppointmentRecordAppend,
+    ctx: TenantContext,
+    current_user: DoctorOrAbove,
+):
+    """Al completar una cita: agrega diagnóstico/tratamiento/notas al expediente de
+    esa cita, o lo crea si no hay. Cualquier doctor que pueda completar la cita puede
+    agregar (solo agregar: no se devuelve ni se reemplaza lo que ya había). Si el
+    expediente está firmado no se toca y se responde action="signed"."""
+    adds = {
+        f: v.strip() for f, v in body.model_dump().items()
+        if isinstance(v, str) and v.strip()
+    }
+    if not adds:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Escribe diagnóstico, tratamiento o notas.",
+        )
+
+    # Bloquea la cita para que dos envíos a la vez no creen dos expedientes.
+    appt = (
+        await ctx.db.execute(
+            select(Appointment)
+            .where(Appointment.clinic_id == ctx.clinic_id, Appointment.id == appointment_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if appt is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cita no encontrada.")
+
+    record = (
+        await ctx.db.execute(
+            select(MedicalRecord)
+            .where(
+                MedicalRecord.clinic_id == ctx.clinic_id,
+                MedicalRecord.appointment_id == appointment_id,
+            )
+            .order_by(MedicalRecord.created_at.asc())
+            .limit(1)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+
+    if record is not None and record.is_signed:
+        signed_id = record.id  # leerlo antes: tras el rollback el objeto queda expirado
+        await ctx.db.rollback()  # suelta los bloqueos; no se escribió nada
+        return {"record_id": signed_id, "action": "signed"}
+
+    if record is None:
+        record = MedicalRecord(
+            clinic_id=ctx.clinic_id,
+            patient_id=appt.patient_id,
+            doctor_id=appt.doctor_id,
+            appointment_id=appointment_id,
+            diagnosis_enc=adds.get("diagnosis"),
+            treatment_enc=adds.get("treatment"),
+            observations_enc=adds.get("observations"),
+            key_version=_key_version(),
+        )
+        ctx.db.add(record)
+        await ctx.db.flush()
+        action, event = "created", EventType.RECORD_CREATED
+    else:
+        for field, text in adds.items():
+            enc_field = _ENC_FIELD_MAP[field]
+            prev = getattr(record, enc_field)
+            setattr(record, enc_field, f"{prev}\n{text}" if prev else text)
+        record.key_version = _key_version()
+        action, event = "appended", EventType.RECORD_UPDATED
+
+    await log_audit(
+        ctx.db,
+        event_type=event,
+        entity_type="MedicalRecord",
+        clinic_id=ctx.clinic_id,
+        actor_id=current_user.id,
+        actor_role=current_user.role,
+        entity_id=record.id,
+        source=request.url.path,
+        data={
+            "actor_role": current_user.role,
+            "via": "appointment_complete",
+            "appointment_id": str(appointment_id),
+            "appended_fields": list(adds.keys()),
+            "masked_fields": [_ENC_FIELD_MAP[f] for f in adds],
+        },
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    await ctx.db.commit()
+    return {"record_id": record.id, "action": action}
 
 
 @router.get("/{record_id}", response_model=MedicalRecordResponse)
