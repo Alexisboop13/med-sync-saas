@@ -104,86 +104,93 @@
     .dashboard-main { flex: 1; min-width: 0; }
 
     /* ── Page wrappers ── */
-    #login-page, #signup-page {
+    /* La página de inicio, el registro y los modales de contraseña usan un tema
+       claro: se redefinen aquí las variables del tema oscuro de la app. */
+    #landing-page, #signup-page, #forgot-modal, #reset-modal {
+      --blue:       #1a7db0;
+      --blue-dark:  #0f5a80;
+      --blue-mid:   #156a96;
+      --blue-light: #e8f3f9;
+      --gray-50:    #f7f8fa;
+      --gray-100:   #f1f3f6;
+      --gray-200:   #e2e6eb;
+      --gray-400:   #98a0aa;
+      --gray-600:   #5b6470;
+      --gray-800:   #111418;
+      --white:      #ffffff;
+      --shadow:     0 1px 2px rgba(17,20,24,.04), 0 8px 24px rgba(17,20,24,.06);
+      color-scheme: light;
+    }
+    #signup-page {
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       padding: 1.5rem;
-      background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 45%, #2d1b69 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    #login-page::before, #signup-page::before {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(ellipse 70% 55% at 50% 40%,
-        rgba(99,102,241,.20) 0%, rgba(59,130,246,.10) 40%, transparent 70%);
+      background: var(--gray-50);
+      color: var(--gray-800);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
     #dashboard-page { display: none; }
     .container { padding: 2rem 2.25rem; }
 
-    /* ── Login card — glassmorphism dark ── */
+    /* ── Tarjeta de login / registro — clara ── */
     .login-card {
-      background: rgba(255, 255, 255, 0.07);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border-radius: 32px;
-      padding: 2.75rem 2.5rem 2.25rem;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: 20px;
+      padding: 2.25rem 2rem 2rem;
       width: 100%;
       max-width: 420px;
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, .45),
-        0 2px 12px rgba(0, 0, 0, .25),
-        inset 0 1px 0 rgba(255, 255, 255, .12);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 1px 2px rgba(17,20,24,.04), 0 12px 40px rgba(17,20,24,.08);
       position: relative; z-index: 1;
+      color: var(--gray-800);
     }
 
     /* ── Back button ── */
     .login-back-btn {
       display: inline-flex; align-items: center; gap: .4rem;
-      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
-      border-radius: 10px; padding: .4rem .9rem;
-      color: #94a3b8; font-size: .82rem; font-weight: 600;
+      background: none; border: 1px solid var(--gray-200);
+      border-radius: 999px; padding: .38rem .85rem;
+      color: var(--gray-600); font-size: .82rem; font-weight: 600;
       cursor: pointer; font-family: inherit; transition: all .18s;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.5rem;
     }
-    .login-back-btn:hover { background: rgba(255,255,255,.12); color: #e2e8f0; border-color: rgba(255,255,255,.22); }
+    .login-back-btn:hover { color: var(--gray-800); border-color: var(--gray-400); }
 
     /* ── Login logo ── */
-    .login-logo {
-      text-align: center;
-      margin-bottom: 1.75rem;
-    }
+    .login-logo { text-align: center; margin-bottom: 1.5rem; }
     .login-logo .icon-wrap {
-      width: 62px; height: 62px;
-      background: linear-gradient(135deg, rgba(59,130,246,.25), rgba(99,102,241,.3));
-      border: 1px solid rgba(99,102,241,.4);
-      border-radius: 18px;
+      width: 56px; height: 56px;
+      background: var(--blue-light);
+      border-radius: 16px;
       display: inline-flex; align-items: center; justify-content: center;
       margin-bottom: .85rem;
     }
-    .login-logo h1 { font-size: 1.5rem; color: #f1f5f9; font-weight: 800; letter-spacing: -.03em; }
-    .login-logo p  { color: #64748b; font-size: .88rem; margin-top: .3rem; }
+    .login-logo .icon-wrap svg { stroke: var(--blue); }
+    .login-logo h1 { font-size: 1.5rem; color: var(--gray-800); font-weight: 750; letter-spacing: -.02em; }
+    .login-logo p  { color: var(--gray-600); font-size: .9rem; margin-top: .3rem; }
 
-    /* ── Login inputs (dark overrides) ── */
-    .login-card .form-group label { color: #94a3b8; }
+    /* ── Login inputs ── */
+    .login-card .form-group { margin-bottom: 1rem; }
+    .login-card .form-group label { color: var(--gray-600); }
     .login-card input[type="email"],
     .login-card input[type="password"],
     .login-card input[type="text"] {
-      background: rgba(255,255,255,.07) !important;
-      border-color: rgba(255,255,255,.12) !important;
-      color: #f1f5f9 !important;
+      background: var(--white);
+      border-color: var(--gray-200);
+      color: var(--gray-800);
+      padding: .75rem 1rem;
+      font-size: 1rem;
     }
     .login-card input[type="email"]:focus,
     .login-card input[type="password"]:focus,
     .login-card input[type="text"]:focus {
-      border-color: rgba(99,102,241,.65) !important;
-      background: rgba(255,255,255,.10) !important;
-      box-shadow: 0 0 0 3px rgba(99,102,241,.18) !important;
-      outline: none !important;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(26,125,176,.15);
+      outline: none;
     }
-    .login-card input::placeholder { color: #475569 !important; }
+    .login-card input::placeholder { color: var(--gray-400); }
 
     /* ── Password show/hide toggle ── */
     .pwd-input-wrap { position: relative; }
@@ -191,18 +198,18 @@
     .pwd-toggle-btn {
       position: absolute; right: .6rem; top: 50%; transform: translateY(-50%);
       background: none; border: none; cursor: pointer; padding: .3rem;
-      color: #64748b; display: flex; align-items: center;
+      color: var(--gray-400); display: flex; align-items: center;
     }
-    .pwd-toggle-btn:hover { color: #94a3b8; }
+    .pwd-toggle-btn:hover { color: var(--gray-600); }
 
     /* ── Signup checkbox row ── */
     .signup-check-row {
       display: flex; align-items: flex-start; gap: .6rem;
-      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+      background: var(--gray-50); border: 1px solid var(--gray-200);
       border-radius: 10px; padding: .75rem .9rem; margin-bottom: 1.1rem;
     }
-    .signup-check-row input[type="checkbox"] { margin-top: .2rem; accent-color: #6366f1; width: 16px; height: 16px; flex-shrink: 0; }
-    .signup-check-row label { color: #cbd5e1; font-size: .85rem; line-height: 1.4; cursor: pointer; }
+    .signup-check-row input[type="checkbox"] { margin-top: .2rem; accent-color: var(--blue); width: 16px; height: 16px; flex-shrink: 0; }
+    .signup-check-row label { color: var(--gray-600); font-size: .85rem; line-height: 1.4; cursor: pointer; font-weight: 500; }
 
     /* ── Onboarding banner (post-signup, 3 pasos) ── */
     .onboarding-banner {
@@ -220,43 +227,39 @@
 
     /* ── Login submit button ── */
     .login-card .btn-primary {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
-      border: none !important;
-      box-shadow: 0 6px 20px rgba(99,102,241,.40);
-      font-size: .97rem; font-weight: 700;
+      background: var(--gray-800);
+      color: #fff;
+      box-shadow: none;
+      font-size: 1rem; font-weight: 650;
+      padding: .8rem 1.4rem;
     }
-    .login-card .btn-primary:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 28px rgba(99,102,241,.55);
-    }
+    .login-card .btn-primary:hover:not(:disabled) { background: #2a2f36; box-shadow: none; }
 
     /* ── Forgot / signup links ── */
     .login-forgot-link {
-      background: none; border: none; color: #60a5fa; font-size: .84rem;
+      background: none; border: none; color: var(--blue); font-size: .88rem; font-weight: 600;
       cursor: pointer; padding: 0; font-family: inherit; transition: color .15s;
     }
-    .login-forgot-link:hover { color: #93c5fd; text-decoration: underline; }
+    .login-forgot-link:hover { color: var(--blue-dark); text-decoration: underline; }
     .login-divider {
       display: flex; align-items: center; gap: .75rem;
-      margin: 1.4rem 0 1.1rem; color: #334155; font-size: .78rem;
+      margin: 1.3rem 0 1rem; color: var(--gray-400); font-size: .78rem;
     }
     .login-divider::before, .login-divider::after {
-      content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08);
+      content: ''; flex: 1; height: 1px; background: var(--gray-200);
     }
-    .login-signup-row { text-align: center; font-size: .84rem; color: #64748b; margin-top: 1.1rem; }
+    .login-signup-row { text-align: center; font-size: .88rem; color: var(--gray-600); margin-top: 1rem; }
     .login-signup-row button {
-      color: #60a5fa; background: none; border: none;
+      color: var(--blue); background: none; border: none; font-weight: 600;
       cursor: pointer; font-family: inherit; font-size: inherit; padding: 0;
       transition: color .15s;
     }
-    .login-signup-row button:hover { color: #93c5fd; text-decoration: underline; }
+    .login-signup-row button:hover { color: var(--blue-dark); text-decoration: underline; }
 
-    /* ── Error override for dark bg ── */
-    .login-card .alert-error {
-      background: rgba(220,74,74,.14) !important;
-      border-color: rgba(220,74,74,.30) !important;
-      color: #fca5a5 !important;
-    }
+    /* ── Modales de contraseña en tema claro ── */
+    #forgot-modal .modal-card, #reset-modal .modal-card { background: var(--white); color: var(--gray-800); border: 1px solid var(--gray-200); }
+    #forgot-modal .modal-header h3, #reset-modal .modal-header h3 { color: var(--gray-800); }
+    #forgot-modal .btn-secondary, #reset-modal .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
 
     /* ── Forms ── */
     .form-group { margin-bottom: 1.25rem; }
@@ -1681,327 +1684,232 @@
     .doc-legend-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
 
     /* ═══════════════════════════════════════════════════════════════════════
-       LANDING PAGE — Glassmorphism dark theme
+       LANDING PAGE — tema claro minimalista (mobile-first)
     ═══════════════════════════════════════════════════════════════════════ */
     #landing-page {
       display: none;
       min-height: 100vh;
-      background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 40%, #2d1b69 100%);
+      background: var(--white);
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-      color: #f1f5f9;
+      color: var(--gray-800);
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* ── Landing navbar ── */
+    /* ── Barra superior ── */
     .lp-nav {
       position: sticky; top: 0; z-index: 50;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 1rem 2rem;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255,255,255,.08);
+      padding: .9rem 1.25rem;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--gray-100);
     }
     .lp-nav-brand {
-      display: flex; align-items: center; gap: .6rem;
-      font-size: 1.15rem; font-weight: 700; color: #fff; text-decoration: none;
+      display: flex; align-items: center; gap: .5rem;
+      font-weight: 750; font-size: 1.05rem; letter-spacing: -.02em;
+      color: var(--gray-800); text-decoration: none;
     }
-    .lp-nav-brand svg { color: #60a5fa; }
-    .lp-nav-actions { display: flex; gap: .75rem; align-items: center; }
-    .lp-btn-ghost {
-      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
-      border-radius: 10px; padding: .45rem 1.1rem;
-      color: #e2e8f0; font-size: .88rem; font-weight: 600;
-      cursor: pointer; font-family: inherit; transition: all .18s;
+    .lp-nav-brand svg { color: var(--blue); }
+    .lp-nav-actions { display: flex; align-items: center; gap: .5rem; }
+    .lp-btn-ghost, .lp-btn-primary-sm {
+      font-family: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
+      border-radius: 999px; padding: .5rem 1rem; transition: background .15s, color .15s, border-color .15s;
     }
-    .lp-btn-ghost:hover {
-      background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.3); transform: translateY(-1px);
-    }
-    .lp-btn-primary-sm {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-      border: none; border-radius: 10px; padding: .48rem 1.25rem;
-      color: #fff; font-size: .88rem; font-weight: 700;
-      cursor: pointer; font-family: inherit;
-      box-shadow: 0 4px 14px rgba(99,102,241,.4); transition: all .18s;
-    }
-    .lp-btn-primary-sm:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,.5); }
+    .lp-btn-ghost { display: none; background: none; border: 1px solid transparent; color: var(--gray-600); }
+    .lp-btn-ghost:hover { color: var(--gray-800); }
+    .lp-btn-primary-sm { background: var(--gray-800); color: #fff; border: 1px solid var(--gray-800); }
+    .lp-btn-primary-sm:hover { background: #2a2f36; }
 
-    /* ── Hero ── */
+    /* ── Hero: esfera + título + tarjeta de login ── */
     .lp-hero {
-      min-height: calc(100vh - 65px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 4rem 2rem; position: relative; overflow: hidden;
+      position: relative;
+      overflow: hidden;
+      padding: 2.5rem 1.25rem 3rem;
+      background: var(--white);
+      touch-action: pan-y;
     }
-    .lp-hero::before {
-      content: ''; position: absolute; inset: 0;
-      background: radial-gradient(ellipse 80% 60% at 50% 30%,
-        rgba(99,102,241,.18) 0%, rgba(59,130,246,.10) 40%, transparent 70%);
-      pointer-events: none;
+    #lp-sphere {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block; pointer-events: none;
     }
-    .lp-hero-content { text-align: center; max-width: 760px; position: relative; z-index: 1; }
-    .lp-hero-badge {
-      display: inline-flex; align-items: center; gap: .4rem;
-      background: rgba(99,102,241,.2); border: 1px solid rgba(99,102,241,.4);
-      border-radius: 999px; padding: .3rem .9rem;
-      font-size: .78rem; font-weight: 600; color: #a5b4fc;
-      margin-bottom: 1.5rem; letter-spacing: .04em;
+    .lp-hero-inner {
+      position: relative; z-index: 1;
+      max-width: 1200px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 2.5rem;
+    }
+    .lp-hero-text { padding-top: 13.5rem; }
+    .lp-eyebrow {
+      display: inline-block;
+      font-size: .8rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--blue); margin-bottom: 1rem;
     }
     .lp-hero-title {
-      font-size: clamp(2.2rem, 5vw, 3.8rem);
-      font-weight: 800; line-height: 1.12; letter-spacing: -.03em; margin-bottom: 1.25rem;
-      background: linear-gradient(135deg, #fff 30%, #a5b4fc 70%, #60a5fa 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      font-size: 2.25rem; line-height: 1.08; font-weight: 750; letter-spacing: -.035em;
+      color: var(--gray-800); max-width: 13ch;
     }
-    .lp-hero-subtitle {
-      font-size: clamp(1rem, 2vw, 1.18rem); color: #94a3b8; line-height: 1.7;
-      margin-bottom: 2.5rem; max-width: 540px; margin-left: auto; margin-right: auto;
+    .lp-hero-sub {
+      margin-top: 1.1rem; font-size: 1.06rem; line-height: 1.55; color: var(--gray-600); max-width: 34ch;
     }
-    .lp-hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-    .lp-btn-hero-primary {
-      display: inline-flex; align-items: center; gap: .5rem;
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
-      border: none; border-radius: 14px; padding: .9rem 2rem;
-      color: #fff; font-size: 1rem; font-weight: 700;
-      cursor: pointer; font-family: inherit;
-      box-shadow: 0 8px 24px rgba(99,102,241,.45); transition: all .2s;
+    .lp-login-card { max-width: 440px; }
+    .lp-login-card h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 1.25rem; }
+    .lp-login-links {
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+      margin-top: 1.1rem;
     }
-    .lp-btn-hero-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(99,102,241,.55); }
-    .lp-btn-hero-ghost {
-      display: inline-flex; align-items: center; gap: .5rem;
-      background: rgba(255,255,255,.08); border: 1.5px solid rgba(255,255,255,.22);
-      border-radius: 14px; padding: .9rem 2rem;
-      color: #e2e8f0; font-size: 1rem; font-weight: 600;
-      cursor: pointer; font-family: inherit; transition: all .2s;
-    }
-    .lp-btn-hero-ghost:hover {
-      background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); transform: translateY(-3px);
-    }
-    .lp-hero-stats {
-      display: flex; gap: 2.5rem; justify-content: center;
-      margin-top: 3.5rem; padding-top: 3rem;
-      border-top: 1px solid rgba(255,255,255,.08); flex-wrap: wrap;
-    }
-    .lp-stat { text-align: center; }
-    .lp-stat-num {
-      font-size: 2rem; font-weight: 800; letter-spacing: -.04em;
-      background: linear-gradient(135deg, #60a5fa, #a5b4fc);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .lp-stat-label { font-size: .78rem; color: #64748b; font-weight: 500; margin-top: .15rem; }
 
-    /* ── Sections ── */
-    .lp-section { padding: 5rem 2rem; max-width: 1200px; margin: 0 auto; }
+    /* ── Cifras ── */
+    .lp-stats {
+      max-width: calc(1200px + 2.5rem); margin: 0 auto;
+      display: grid; grid-template-columns: 1fr; gap: 1.75rem;
+      padding: 3rem 1.25rem;
+    }
+    .lp-stats::before {
+      content: ''; grid-column: 1 / -1; height: 1px; background: var(--gray-100); margin: -3rem 0 1.25rem;
+    }
+    .lp-stat-num { font-size: 2.4rem; font-weight: 750; letter-spacing: -.04em; line-height: 1; color: var(--gray-800); }
+    .lp-stat-label { margin-top: .45rem; font-size: 1rem; color: var(--gray-600); }
+
+    /* ── Secciones ── */
+    .lp-band { background: var(--gray-50); }
+    .lp-section { padding: 4rem 1.25rem; max-width: calc(1200px + 2.5rem); margin: 0 auto; }
     .lp-section-label {
-      text-align: center; font-size: .75rem; font-weight: 700; letter-spacing: .12em;
-      color: #60a5fa; text-transform: uppercase; margin-bottom: .75rem;
+      font-size: .8rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--blue); margin-bottom: .75rem;
     }
     .lp-section-title {
-      text-align: center; font-size: clamp(1.6rem, 3.5vw, 2.4rem);
-      font-weight: 800; letter-spacing: -.025em; color: #f1f5f9; margin-bottom: .85rem;
+      font-size: 1.85rem; line-height: 1.15; font-weight: 750; letter-spacing: -.03em;
+      color: var(--gray-800); max-width: 22ch;
     }
-    .lp-section-subtitle {
-      text-align: center; color: #64748b; font-size: .97rem; line-height: 1.7;
-      max-width: 520px; margin: 0 auto 3.5rem;
-    }
+    .lp-section-subtitle { margin-top: .9rem; font-size: 1.05rem; line-height: 1.6; color: var(--gray-600); max-width: 52ch; }
 
-    /* ── Feature cards ── */
-    .lp-features-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;
-    }
+    /* ── Funciones ── */
+    .lp-features-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 2.5rem; }
     .lp-feature-card {
-      background: rgba(255,255,255,.05);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 1.75rem;
-      transition: transform .2s, box-shadow .2s, background .2s;
-    }
-    .lp-feature-card:hover {
-      transform: translateY(-4px); background: rgba(255,255,255,.09);
-      box-shadow: 0 12px 40px rgba(0,0,0,.3);
+      background: var(--white); border: 1px solid var(--gray-200); border-radius: 16px;
+      padding: 1.6rem;
     }
     .lp-feature-icon {
-      width: 48px; height: 48px;
-      background: linear-gradient(135deg, rgba(59,130,246,.2), rgba(99,102,241,.2));
-      border: 1px solid rgba(99,102,241,.3); border-radius: 14px;
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 1.1rem; font-size: 1.35rem;
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--blue-light); color: var(--blue);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 1.1rem;
     }
-    .lp-feature-title { font-size: .97rem; font-weight: 700; color: #f1f5f9; margin-bottom: .5rem; }
-    .lp-feature-desc  { font-size: .85rem; color: #64748b; line-height: 1.65; }
-
-    /* ── Pricing ── */
-    .lp-pricing-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; align-items: start;
-    }
-    .lp-plan-card {
-      background: rgba(255,255,255,.05);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,.09); border-radius: 24px; padding: 2rem;
-      position: relative; transition: transform .2s;
-    }
-    .lp-plan-card:hover { transform: translateY(-4px); }
-    .lp-plan-card.featured {
-      background: rgba(99,102,241,.15); border-color: rgba(99,102,241,.5);
-      box-shadow: 0 0 0 1px rgba(99,102,241,.3), 0 20px 60px rgba(99,102,241,.2);
-    }
-    .lp-plan-badge {
-      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      border-radius: 999px; padding: .28rem .9rem;
-      font-size: .72rem; font-weight: 700; color: #fff; letter-spacing: .05em; white-space: nowrap;
-    }
-    .lp-plan-name {
-      font-size: .88rem; font-weight: 700; color: #94a3b8;
-      text-transform: uppercase; letter-spacing: .08em; margin-bottom: .6rem;
-    }
-    .lp-plan-price { display: flex; align-items: baseline; gap: .2rem; margin-bottom: 1.5rem; }
-    .lp-plan-amount { font-size: 2.8rem; font-weight: 800; color: #f1f5f9; letter-spacing: -.04em; }
-    .lp-plan-period { font-size: .88rem; color: #64748b; }
-    .lp-plan-features { list-style: none; display: flex; flex-direction: column; gap: .65rem; margin-bottom: 1.75rem; }
-    .lp-plan-features li { display: flex; align-items: center; gap: .6rem; font-size: .875rem; color: #94a3b8; }
-    .lp-plan-features li::before {
-      content: '✓'; display: inline-flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px; flex-shrink: 0;
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      border-radius: 50%; color: #fff; font-size: .65rem; font-weight: 900;
-    }
-    .lp-plan-cta {
-      width: 100%; padding: .85rem; border-radius: 12px;
-      font-size: .92rem; font-weight: 700; font-family: inherit; cursor: pointer; transition: all .18s;
-    }
-    .lp-plan-cta-outline {
-      background: transparent; border: 1.5px solid rgba(255,255,255,.2); color: #e2e8f0;
-    }
-    .lp-plan-cta-outline:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.4); }
-    .lp-plan-cta-filled {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%); border: none; color: #fff;
-      box-shadow: 0 6px 20px rgba(99,102,241,.4);
-    }
-    .lp-plan-cta-filled:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(99,102,241,.5); }
-
-    /* ── Testimonials ── */
-    .lp-testimonials-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;
-    }
-    .lp-testimonial-card {
-      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
-      border-radius: 20px; padding: 1.75rem; transition: transform .2s;
-    }
-    .lp-testimonial-card:hover { transform: translateY(-3px); }
-    .lp-testimonial-stars { color: #fbbf24; font-size: .95rem; margin-bottom: .85rem; letter-spacing: .1rem; }
-    .lp-testimonial-text { font-size: .915rem; color: #94a3b8; line-height: 1.75; margin-bottom: 1.25rem; font-style: italic; }
-    .lp-testimonial-author { display: flex; align-items: center; gap: .75rem; }
-    .lp-testimonial-avatar {
-      width: 42px; height: 42px; border-radius: 50%;
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      display: flex; align-items: center; justify-content: center;
-      font-size: .92rem; font-weight: 700; color: #fff; flex-shrink: 0;
-    }
-    .lp-testimonial-name { font-size: .87rem; font-weight: 700; color: #e2e8f0; }
-    .lp-testimonial-role { font-size: .75rem; color: #64748b; margin-top: .1rem; }
-
-    /* ── CTA banner ── */
-    .lp-cta-section {
-      padding: 4rem 2rem; text-align: center;
-      background: linear-gradient(135deg, rgba(59,130,246,.12) 0%, rgba(99,102,241,.15) 100%);
-      border-top: 1px solid rgba(99,102,241,.18); border-bottom: 1px solid rgba(99,102,241,.18);
-    }
-    .lp-cta-title {
-      font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 800;
-      color: #f1f5f9; letter-spacing: -.02em; margin-bottom: .75rem;
-    }
-    .lp-cta-sub { color: #64748b; font-size: .97rem; margin-bottom: 2rem; }
-    .lp-cta-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-
-    /* ── Footer ── */
-    .lp-footer { background: rgba(0,0,0,.3); border-top: 1px solid rgba(255,255,255,.06); padding: 2.5rem 2rem 1.5rem; }
-    .lp-footer-inner {
-      max-width: 1200px; margin: 0 auto;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;
-    }
-    .lp-footer-brand { display: flex; align-items: center; gap: .5rem; color: #e2e8f0; font-weight: 700; font-size: .95rem; }
-    .lp-footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-    .lp-footer-links a { color: #64748b; font-size: .84rem; text-decoration: none; transition: color .15s; }
-    .lp-footer-links a:hover { color: #94a3b8; }
-    .lp-footer-copy {
-      text-align: center; color: #334155; font-size: .76rem;
-      margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.05);
-      max-width: 1200px; margin-left: auto; margin-right: auto;
+    .lp-feature-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: .45rem; }
+    .lp-feature-desc { font-size: .97rem; line-height: 1.6; color: var(--gray-600); }
+    .lp-feature-example {
+      margin-top: .9rem; font-size: .88rem; color: var(--gray-600);
+      border-left: 2px solid var(--blue); padding-left: .75rem;
     }
 
-    /* ── Inline contact section ── */
-    .lp-contact-grid {
-      display: grid; grid-template-columns: 1fr 1.65fr; gap: 3rem; align-items: start;
+    /* ── Llamado final ── */
+    .lp-cta-section { padding: 4rem 1.25rem; text-align: center; border-top: 1px solid var(--gray-100); }
+    .lp-cta-title { font-size: 1.85rem; font-weight: 750; letter-spacing: -.03em; color: var(--gray-800); margin-bottom: .75rem; }
+    .lp-cta-sub { color: var(--gray-600); font-size: 1.05rem; margin-bottom: 1.75rem; }
+    .lp-cta-actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+    .lp-btn-hero-primary, .lp-btn-hero-ghost {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-family: inherit; font-size: .97rem; font-weight: 650; cursor: pointer;
+      border-radius: 999px; padding: .8rem 1.5rem; transition: background .15s, border-color .15s;
     }
-    .lp-contact-info { display: flex; flex-direction: column; gap: 1.6rem; padding-top: .5rem; }
-    .lp-contact-item { display: flex; align-items: flex-start; gap: .85rem; font-size: .93rem; color: #94a3b8; line-height: 1.5; }
+    .lp-btn-hero-primary { background: var(--gray-800); color: #fff; border: 1px solid var(--gray-800); }
+    .lp-btn-hero-primary:hover { background: #2a2f36; }
+    .lp-btn-hero-primary:disabled { opacity: .7; cursor: default; }
+    .lp-btn-hero-ghost { background: var(--white); color: var(--gray-800); border: 1px solid var(--gray-200); }
+    .lp-btn-hero-ghost:hover { border-color: var(--gray-400); }
+
+    /* ── Contacto (solicitar demo) ── */
+    .lp-contact-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 2.5rem; align-items: start; }
+    .lp-contact-info { display: flex; flex-direction: column; gap: 1.4rem; }
+    .lp-contact-item { display: flex; align-items: flex-start; gap: .85rem; font-size: .97rem; color: var(--gray-600); line-height: 1.5; }
+    .lp-contact-item strong { color: var(--gray-800); display: block; margin-bottom: .15rem; }
     .lp-contact-item-icon {
-      width: 36px; height: 36px; flex-shrink: 0;
-      background: linear-gradient(135deg, rgba(59,130,246,.2), rgba(99,102,241,.2));
-      border: 1px solid rgba(99,102,241,.25); border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+      width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px;
+      background: var(--blue-light); color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
     }
-    .lp-contact-item a { color: #60a5fa; text-decoration: none; }
+    .lp-contact-item a { color: var(--blue); text-decoration: none; }
     .lp-contact-item a:hover { text-decoration: underline; }
     .lp-contact-form {
-      background: rgba(255,255,255,.05);
-      border: 1px solid rgba(255,255,255,.09); border-radius: 20px; padding: 1.75rem;
+      background: var(--white); border: 1px solid var(--gray-200); border-radius: 16px; padding: 1.5rem;
     }
-    .lp-cf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .lp-cf-row { display: grid; grid-template-columns: 1fr; gap: 0; }
     .lp-cf-field { margin-bottom: .9rem; }
-    .lp-cf-field label {
-      display: block; font-size: .78rem; font-weight: 600; color: #94a3b8;
-      margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .03em;
-    }
-    .lp-cf-field input {
-      width: 100%; background: rgba(255,255,255,.07);
-      border: 1.5px solid rgba(255,255,255,.1); border-radius: 10px;
-      padding: .65rem .9rem; color: #f1f5f9; font-family: inherit; font-size: .9rem;
-      outline: none; transition: border-color .15s; box-sizing: border-box;
-    }
-    .lp-cf-field input:focus { border-color: rgba(99,102,241,.6); }
-    .lp-cf-field input::placeholder { color: #475569; }
+    .lp-cf-field label { display: block; font-size: .83rem; font-weight: 600; color: var(--gray-600); margin-bottom: .35rem; }
+    .lp-cf-field label span { color: var(--gray-400); font-weight: 400; }
+    .lp-cf-field input { font-size: 1rem; }
     .lp-cf-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: .5rem; }
-    .lp-cf-note { font-size: .78rem; color: #475569; line-height: 1.5; }
+    .lp-cf-note { font-size: .83rem; color: var(--gray-600); line-height: 1.5; }
 
-    /* ── Landing toast ── */
+    /* ── Pie ── */
+    .lp-footer { border-top: 1px solid var(--gray-100); padding: 2rem 1.25rem 1.5rem; }
+    .lp-footer-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 1rem;
+    }
+    .lp-footer-brand { display: flex; align-items: center; gap: .5rem; color: var(--gray-800); font-weight: 700; }
+    .lp-footer-brand svg { color: var(--blue); }
+    .lp-footer-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .lp-footer-links a { color: var(--gray-600); font-size: .9rem; text-decoration: none; }
+    .lp-footer-links a:hover { color: var(--gray-800); }
+    .lp-footer-copy { max-width: 1200px; margin: 1.5rem auto 0; color: var(--gray-400); font-size: .82rem; }
+
+    /* ── Aviso flotante ── */
     #lp-toast {
       position: fixed; bottom: 1.75rem; left: 50%;
       transform: translateX(-50%) translateY(16px);
-      background: #1e293b; border: 1px solid rgba(99,102,241,.45);
-      border-radius: 12px; padding: .75rem 1.5rem;
-      color: #f1f5f9; font-size: .9rem; font-weight: 600;
-      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      background: #111418; border-radius: 999px; padding: .75rem 1.4rem;
+      color: #fff; font-size: .9rem; font-weight: 600;
+      box-shadow: 0 8px 32px rgba(17,20,24,.18);
       z-index: 9999; opacity: 0; pointer-events: none;
       transition: opacity .3s, transform .3s; white-space: nowrap;
     }
     #lp-toast.lp-toast-show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 768px) {
-      .lp-contact-grid { grid-template-columns: 1fr; gap: 1.5rem; }
-      .lp-cf-row { grid-template-columns: 1fr; gap: 0; }
+    /* ── Animación al hacer scroll ── */
+    .lp-animate { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+    .lp-animate.lp-visible { opacity: 1; transform: none; }
+    .lp-animate-d1 { transition-delay: .06s; }
+    .lp-animate-d2 { transition-delay: .12s; }
+    .lp-animate-d3 { transition-delay: .18s; }
+    .lp-animate-d4 { transition-delay: .24s; }
+    .lp-animate-d5 { transition-delay: .30s; }
+    @media (prefers-reduced-motion: reduce) {
+      .lp-animate { opacity: 1; transform: none; transition: none; }
     }
 
-    /* ── Scroll animations ── */
-    .lp-animate { opacity: 0; transform: translateY(28px); transition: opacity .6s ease, transform .6s ease; }
-    .lp-animate.lp-visible { opacity: 1; transform: translateY(0); }
-    .lp-animate-d1 { transition-delay: .08s; }
-    .lp-animate-d2 { transition-delay: .18s; }
-    .lp-animate-d3 { transition-delay: .28s; }
-    .lp-animate-d4 { transition-delay: .36s; }
-    .lp-animate-d5 { transition-delay: .44s; }
-
-    /* ── Responsive ── */
-    @media (max-width: 768px) {
-      .lp-nav { padding: .85rem 1.25rem; }
-      .lp-hero { padding: 3rem 1.25rem; }
-      .lp-hero-stats { gap: 1.5rem; }
-      .lp-section { padding: 3.5rem 1.25rem; }
-      .lp-footer-inner { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    /* ── Tablet ── */
+    @media (min-width: 640px) {
+      .lp-btn-ghost { display: inline-flex; }
+      .lp-stats { grid-template-columns: repeat(3, 1fr); }
+      .lp-features-grid { grid-template-columns: repeat(2, 1fr); }
+      .lp-cf-row { grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .lp-hero-title { font-size: 3rem; }
     }
-    @media (max-width: 480px) {
-      .lp-btn-ghost { display: none; }
-      .lp-hero-title { font-size: 1.9rem; }
-      .lp-pricing-grid, .lp-testimonials-grid, .lp-features-grid { grid-template-columns: 1fr; }
-      .lp-hero-stats { flex-direction: column; gap: 1.25rem; }
+
+    /* ── Compu ── */
+    @media (min-width: 1024px) {
+      .lp-nav { padding: 1rem 2.5rem; }
+      .lp-hero { padding: 0 2.5rem; min-height: calc(100vh - 62px); display: flex; align-items: center; }
+      .lp-hero-inner {
+        width: 100%;
+        flex-direction: row; align-items: center; justify-content: space-between; gap: 3rem;
+      }
+      .lp-hero-text { padding: 0; flex: 1; }
+      .lp-hero-title { font-size: 4rem; max-width: 12ch; }
+      .lp-hero-sub { font-size: 1.2rem; }
+      .lp-login-card { flex: 0 0 400px; }
+      .lp-stats { padding: 3.5rem 2.5rem; max-width: calc(1200px + 5rem); }
+      .lp-stats::before { margin-top: -3.5rem; }
+      .lp-stat-num { font-size: 3rem; }
+      .lp-section { padding: 6rem 2.5rem; max-width: calc(1200px + 5rem); }
+      .lp-section-title { font-size: 2.6rem; }
+      .lp-features-grid { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+      .lp-contact-grid { grid-template-columns: 1fr 1.5fr; gap: 3rem; }
+      .lp-cta-section { padding: 6rem 2.5rem; }
+      .lp-cta-title { font-size: 2.6rem; }
+      .lp-footer { padding: 2.5rem 2.5rem 1.5rem; }
+      .lp-footer-inner { max-width: 1200px; flex-direction: row; justify-content: space-between; align-items: center; }
     }
 
   </style>
@@ -2009,10 +1917,11 @@
 <body>
 
 <!-- ═══════════════════════════ LANDING PAGE ══════════════════════════ -->
+<!-- La página de inicio incluye la tarjeta de login (#login-page). -->
 <div id="landing-page">
 
-  <!-- ── Nav ── -->
-  <nav class="lp-nav">
+  <!-- ── Barra superior ── -->
+  <header class="lp-nav">
     <a class="lp-nav-brand" href="#">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
@@ -2020,311 +1929,187 @@
       </svg>
       Med-Sync
     </a>
-    <div class="lp-nav-actions">
-      <button class="lp-btn-ghost" onclick="scrollToDemoForm()">Solicitar demo</button>
-      <button class="lp-btn-ghost" onclick="goToSignup()">Prueba gratis 7 días</button>
-      <button class="lp-btn-primary-sm" onclick="goToLogin()">Iniciar sesión</button>
-    </div>
-  </nav>
+    <nav class="lp-nav-actions" aria-label="Cuenta">
+      <button class="lp-btn-ghost" type="button" onclick="goToSignup()">Prueba gratis 7 días</button>
+      <button class="lp-btn-primary-sm" type="button" onclick="goToLogin()">Iniciar sesión</button>
+    </nav>
+  </header>
 
-  <!-- ── Hero ── -->
-  <section class="lp-hero">
-    <div class="lp-hero-content">
-      <div class="lp-hero-badge">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-        Gestión dental del siglo XXI
-      </div>
-      <h1 class="lp-hero-title">Agenda inteligente<br>para consultorios y clínicas</h1>
-      <p class="lp-hero-subtitle">
-        Med-Sync centraliza pacientes, citas, recordatorios y facturación en una plataforma segura.
-        Menos papeles, más tiempo con tus pacientes.
-      </p>
-      <div class="lp-hero-actions">
-        <button class="lp-btn-hero-primary" onclick="goToSignup()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          Prueba gratis 7 días
-        </button>
-        <button class="lp-btn-hero-ghost" onclick="goToLogin()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          Iniciar sesión
-        </button>
-        <button class="lp-btn-hero-ghost" onclick="scrollToDemoForm()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          Solicitar demo
-        </button>
-      </div>
-      <div class="lp-hero-stats">
-        <div class="lp-stat"><div class="lp-stat-num">3 min</div><div class="lp-stat-label">para agendar una cita</div></div>
-        <div class="lp-stat"><div class="lp-stat-num">100%</div><div class="lp-stat-label">datos cifrados</div></div>
-        <div class="lp-stat"><div class="lp-stat-num">24/7</div><div class="lp-stat-label">auto-booking para pacientes</div></div>
-        <div class="lp-stat"><div class="lp-stat-num">0</div><div class="lp-stat-label">citas duplicadas</div></div>
-      </div>
-    </div>
-  </section>
+  <main>
+    <!-- ── Hero: esfera de partículas + título + login ── -->
+    <section class="lp-hero" id="lp-hero" aria-labelledby="lp-hero-title">
+      <canvas id="lp-sphere" aria-hidden="true"></canvas>
+      <div class="lp-hero-inner">
+        <div class="lp-hero-text">
+          <p class="lp-eyebrow">Para consultorios dentales</p>
+          <h1 class="lp-hero-title" id="lp-hero-title">La agenda de tu consultorio dental, en segundos.</h1>
+          <p class="lp-hero-sub">Citas, pacientes y confirmaciones por WhatsApp, en un solo lugar.</p>
+        </div>
 
-  <!-- ── Features ── -->
-  <div style="background:rgba(0,0,0,.15);padding:1px 0;">
-    <div class="lp-section">
-      <p class="lp-section-label lp-animate">Funcionalidades</p>
-      <h2 class="lp-section-title lp-animate lp-animate-d1">Todo lo que necesita tu clínica</h2>
-      <p class="lp-section-subtitle lp-animate lp-animate-d2">Desde la primera cita hasta el reporte mensual, en un solo lugar.</p>
-      <div class="lp-features-grid">
-        <div class="lp-feature-card lp-animate lp-animate-d1">
-          <div class="lp-feature-icon">📅</div>
-          <div class="lp-feature-title">Agenda Visual</div>
-          <div class="lp-feature-desc">Vistas de semana, día y mes con drag &amp; drop. Detecta conflictos de horario automáticamente.</div>
-        </div>
-        <div class="lp-feature-card lp-animate lp-animate-d2">
-          <div class="lp-feature-icon">👥</div>
-          <div class="lp-feature-title">Gestión de Pacientes</div>
-          <div class="lp-feature-desc">Expediente clínico completo, historial de citas y datos de contacto cifrados con AES-256.</div>
-        </div>
-        <div class="lp-feature-card lp-animate lp-animate-d3">
-          <div class="lp-feature-icon">💳</div>
-          <div class="lp-feature-title">Facturación</div>
-          <div class="lp-feature-desc">Genera facturas, controla pagos y lleva el registro de ingresos por doctor y por período.</div>
-        </div>
-        <div class="lp-feature-card lp-animate lp-animate-d4">
-          <div class="lp-feature-icon">🔔</div>
-          <div class="lp-feature-title">Recordatorios Automáticos</div>
-          <div class="lp-feature-desc">Envía recordatorios de cita por email 48 h antes. Los pacientes confirman con un clic.</div>
-        </div>
-        <div class="lp-feature-card lp-animate lp-animate-d5">
-          <div class="lp-feature-icon">🔒</div>
-          <div class="lp-feature-title">Seguridad de Nivel Médico</div>
-          <div class="lp-feature-desc">PII cifrado, roles por usuario, auditoría NOM-024 y autenticación JWT con refresh tokens.</div>
-        </div>
-        <div class="lp-feature-card lp-animate lp-animate-d5">
-          <div class="lp-feature-icon">📊</div>
-          <div class="lp-feature-title">Reportes y Analíticas</div>
-          <div class="lp-feature-desc">Panel con métricas clave: ocupación, nuevos pacientes, ingresos y tasa de cancelación.</div>
-        </div>
-      </div>
-    </div>
-  </div>
+        <!-- Tarjeta de login: mismos IDs que antes (login-form, email, password, login-btn, login-error) -->
+        <section id="login-page" class="login-card lp-login-card" aria-labelledby="lp-login-title">
+          <h2 id="lp-login-title">Inicia sesión</h2>
 
-  <!-- ── Pricing ── -->
-  <div class="lp-section">
-    <p class="lp-section-label lp-animate">Planes</p>
-    <h2 class="lp-section-title lp-animate lp-animate-d1">Precios transparentes</h2>
-    <p class="lp-section-subtitle lp-animate lp-animate-d2">Sin sorpresas. Sin comisiones por cita. Cancela cuando quieras.</p>
-    <div class="lp-pricing-grid">
-      <div class="lp-plan-card lp-animate lp-animate-d1">
-        <div class="lp-plan-name">Básico</div>
-        <div class="lp-plan-price"><span class="lp-plan-amount">$29</span><span class="lp-plan-period">/mes</span></div>
-        <ul class="lp-plan-features">
-          <li>1 doctor</li><li>Agenda + citas ilimitadas</li><li>Pacientes ilimitados</li>
-          <li>Recordatorios por email</li><li>Auto-booking para pacientes</li>
-        </ul>
-        <button class="lp-plan-cta lp-plan-cta-outline" onclick="scrollToDemoForm()">Solicitar demo</button>
-      </div>
-      <div class="lp-plan-card featured lp-animate lp-animate-d2">
-        <div class="lp-plan-badge">MÁS POPULAR</div>
-        <div class="lp-plan-name">Profesional</div>
-        <div class="lp-plan-price"><span class="lp-plan-amount">$79</span><span class="lp-plan-period">/mes</span></div>
-        <ul class="lp-plan-features">
-          <li>Hasta 5 doctores</li><li>Todo del plan Básico</li><li>Facturación y reportes</li>
-          <li>Múltiples ubicaciones</li><li>Roles y permisos por usuario</li><li>Soporte prioritario</li>
-        </ul>
-        <button class="lp-plan-cta lp-plan-cta-filled" onclick="scrollToDemoForm()">Solicitar demo</button>
-      </div>
-      <div class="lp-plan-card lp-animate lp-animate-d3">
-        <div class="lp-plan-name">Empresarial</div>
-        <div class="lp-plan-price"><span class="lp-plan-amount" style="font-size:1.9rem;">A la medida</span></div>
-        <ul class="lp-plan-features">
-          <li>Doctores ilimitados</li><li>Todo del plan Profesional</li><li>Integración con HIS / EHR</li>
-          <li>SLA garantizado 99.9%</li><li>Onboarding personalizado</li><li>Auditoría NOM-024</li>
-        </ul>
-        <button class="lp-plan-cta lp-plan-cta-outline" onclick="scrollToDemoForm()">Contactar ventas</button>
-      </div>
-    </div>
-  </div>
+          <div id="login-error" class="alert alert-error"></div>
 
-  <!-- ── Testimonials ── -->
-  <div style="background:rgba(0,0,0,.15);padding:1px 0;">
-    <div class="lp-section">
-      <p class="lp-section-label lp-animate">Testimonios</p>
-      <h2 class="lp-section-title lp-animate lp-animate-d1">Lo que dicen nuestros clientes</h2>
-      <p class="lp-section-subtitle lp-animate lp-animate-d2">Clínicas reales que ya trabajan de forma más inteligente.</p>
-      <div class="lp-testimonials-grid">
-        <div class="lp-testimonial-card lp-animate lp-animate-d1">
-          <div class="lp-testimonial-stars">★★★★★</div>
-          <p class="lp-testimonial-text">"Antes perdíamos citas por doble booking. Con Med-Sync eso ya no ocurre. La agenda visual es increíblemente clara y el equipo la adoptó en un día."</p>
-          <div class="lp-testimonial-author">
-            <div class="lp-testimonial-avatar">MR</div>
-            <div><div class="lp-testimonial-name">Dra. María Rodríguez</div><div class="lp-testimonial-role">Directora — Clínica Sonrisa Plena</div></div>
+          <form id="login-form">
+            <div class="form-group">
+              <label for="email">Correo electrónico</label>
+              <input type="email" id="email" placeholder="doctor@consultorio.com" required autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label for="password">Contraseña</label>
+              <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="login-btn">Entrar</button>
+          </form>
+
+          <div class="lp-login-links">
+            <button type="button" class="login-forgot-link" onclick="goToSignup()">Prueba gratis 7 días</button>
+            <button type="button" class="login-forgot-link" onclick="openForgotModal()">¿Olvidaste tu contraseña?</button>
           </div>
-        </div>
-        <div class="lp-testimonial-card lp-animate lp-animate-d2">
-          <div class="lp-testimonial-stars">★★★★★</div>
-          <p class="lp-testimonial-text">"Los recordatorios automáticos redujeron nuestras inasistencias en un 40 %. Los pacientes confirman su cita directamente desde el correo, sin llamadas."</p>
-          <div class="lp-testimonial-author">
-            <div class="lp-testimonial-avatar">CL</div>
-            <div><div class="lp-testimonial-name">Dr. Carlos López</div><div class="lp-testimonial-role">Ortodoncista — DentPro Guadalajara</div></div>
-          </div>
-        </div>
-        <div class="lp-testimonial-card lp-animate lp-animate-d3">
-          <div class="lp-testimonial-stars">★★★★★</div>
-          <p class="lp-testimonial-text">"La migración fue muy sencilla. El soporte nos ayudó a importar todos los pacientes en menos de una hora. No puedo imaginar volver al papel."</p>
-          <div class="lp-testimonial-author">
-            <div class="lp-testimonial-avatar">AP</div>
-            <div><div class="lp-testimonial-name">Dra. Ana Pérez</div><div class="lp-testimonial-role">Administradora — Centro Dental Familiar</div></div>
-          </div>
-        </div>
+        </section>
       </div>
+    </section>
+
+    <!-- ── Cifras ── -->
+    <section class="lp-stats" aria-label="Cifras">
+      <div class="lp-stat"><div class="lp-stat-num">Segundos</div><div class="lp-stat-label">para agendar una cita</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">100%</div><div class="lp-stat-label">datos cifrados</div></div>
+      <div class="lp-stat"><div class="lp-stat-num">0</div><div class="lp-stat-label">citas empalmadas</div></div>
+    </section>
+
+    <!-- ── Funciones ── -->
+    <div class="lp-band">
+      <section class="lp-section" aria-labelledby="lp-features-title">
+        <p class="lp-section-label lp-animate">Funciones</p>
+        <h2 class="lp-section-title lp-animate lp-animate-d1" id="lp-features-title">Lo que tu consultorio usa todos los días</h2>
+        <p class="lp-section-subtitle lp-animate lp-animate-d2">Agenda, pacientes, confirmaciones y reportes, sin papeles ni hojas de cálculo.</p>
+        <div class="lp-features-grid">
+          <article class="lp-feature-card lp-animate lp-animate-d1">
+            <div class="lp-feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <h3 class="lp-feature-title">Agenda visual</h3>
+            <p class="lp-feature-desc">Vista por día, semana o mes. Arrastra una cita para cambiarla de hora; el sistema no deja empalmar dos citas del mismo doctor.</p>
+            <p class="lp-feature-example">Limpieza a las 10:00 y revisión de ortodoncia a las 10:30, cada una en su lugar.</p>
+          </article>
+          <article class="lp-feature-card lp-animate lp-animate-d2">
+            <div class="lp-feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <h3 class="lp-feature-title">Pacientes y expedientes</h3>
+            <p class="lp-feature-desc">Datos de contacto, historial de citas y expediente de cada paciente. Los datos personales se guardan cifrados.</p>
+          </article>
+          <article class="lp-feature-card lp-animate lp-animate-d3">
+            <div class="lp-feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+            <h3 class="lp-feature-title">Confirmación por WhatsApp</h3>
+            <p class="lp-feature-desc">Un toque abre WhatsApp con el mensaje de confirmación listo para enviarlo al paciente.</p>
+            <p class="lp-feature-example">“Hola Ana, te escribimos de Consultorio Dental Pérez. Queremos confirmar tu cita… ¿Nos confirmas tu asistencia?”</p>
+          </article>
+          <article class="lp-feature-card lp-animate lp-animate-d4">
+            <div class="lp-feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+            <h3 class="lp-feature-title">Reportes</h3>
+            <p class="lp-feature-desc">Cuántas citas se atendieron, cuántos pacientes faltaron y cuántos cancelaron, por periodo.</p>
+          </article>
+          <article class="lp-feature-card lp-animate lp-animate-d5">
+            <div class="lp-feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+            <h3 class="lp-feature-title">Seguridad</h3>
+            <p class="lp-feature-desc">Cada usuario entra con su rol: dueño, doctor o asistente. Una bitácora registra cada cambio.</p>
+          </article>
+        </div>
+      </section>
     </div>
-  </div>
 
-  <!-- ── CTA Banner ── -->
-  <div class="lp-cta-section lp-animate">
-    <h2 class="lp-cta-title">¿Listo para transformar tu clínica?</h2>
-    <p class="lp-cta-sub">Solicita una demo gratuita y te la mostramos en vivo en 30 minutos.</p>
-    <div class="lp-cta-actions">
-      <button class="lp-btn-hero-primary" onclick="scrollToDemoForm()">Solicitar demo gratis</button>
-      <button class="lp-btn-hero-ghost"   onclick="goToLogin()">Ya tengo cuenta</button>
-    </div>
-  </div>
+    <!-- ── Llamado final ── -->
+    <section class="lp-cta-section lp-animate" aria-labelledby="lp-cta-title">
+      <h2 class="lp-cta-title" id="lp-cta-title">¿Quieres verlo con tu consultorio?</h2>
+      <p class="lp-cta-sub">Pruébalo gratis 7 días o pide una demo en vivo de 30 minutos.</p>
+      <div class="lp-cta-actions">
+        <button class="lp-btn-hero-primary" type="button" onclick="goToSignup()">Prueba gratis 7 días</button>
+        <button class="lp-btn-hero-ghost" type="button" onclick="scrollToDemoForm()">Solicitar demo</button>
+      </div>
+    </section>
 
-  <!-- ── Contact (inline) ── -->
-  <div id="lp-contact" style="background:rgba(0,0,0,.18);padding:1px 0;">
-    <div class="lp-section">
-      <p class="lp-section-label lp-animate">Contacto</p>
-      <h2 class="lp-section-title lp-animate lp-animate-d1">Agenda una demo gratuita</h2>
-      <p class="lp-section-subtitle lp-animate lp-animate-d2">Escríbenos y te mostramos Med-Sync en vivo en 30 minutos, sin compromiso.</p>
-      <div class="lp-contact-grid lp-animate lp-animate-d3">
+    <!-- ── Contacto (solicitar demo) ── -->
+    <div id="lp-contact" class="lp-band">
+      <section class="lp-section" aria-labelledby="lp-contact-title">
+        <p class="lp-section-label lp-animate">Contacto</p>
+        <h2 class="lp-section-title lp-animate lp-animate-d1" id="lp-contact-title">Solicita una demo</h2>
+        <p class="lp-section-subtitle lp-animate lp-animate-d2">Escríbenos y te mostramos Med-Sync en vivo en 30 minutos, sin compromiso.</p>
+        <div class="lp-contact-grid lp-animate lp-animate-d3">
 
-        <!-- Info lado izquierdo -->
-        <div class="lp-contact-info">
-          <div class="lp-contact-item">
-            <div class="lp-contact-item-icon">📧</div>
-            <div><strong style="color:#e2e8f0;display:block;margin-bottom:.15rem;">Email directo</strong>
-              <a href="mailto:alexisdehesa@gmail.com">alexisdehesa@gmail.com</a>
+          <div class="lp-contact-info">
+            <div class="lp-contact-item">
+              <div class="lp-contact-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+              <div><strong>Correo directo</strong>
+                <a href="mailto:alexisdehesa@gmail.com">alexisdehesa@gmail.com</a>
+              </div>
+            </div>
+            <div class="lp-contact-item">
+              <div class="lp-contact-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div><strong>Respuesta rápida</strong>
+                Contestamos en menos de 24 horas hábiles.
+              </div>
+            </div>
+            <div class="lp-contact-item">
+              <div class="lp-contact-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+              <div><strong>Demo sin costo</strong>
+                30 minutos en vivo; configuramos tu consultorio en el momento.
+              </div>
             </div>
           </div>
-          <div class="lp-contact-item">
-            <div class="lp-contact-item-icon">⚡</div>
-            <div><strong style="color:#e2e8f0;display:block;margin-bottom:.15rem;">Respuesta rápida</strong>
-              Contestamos en menos de 24 horas hábiles
-            </div>
-          </div>
-          <div class="lp-contact-item">
-            <div class="lp-contact-item-icon">🎁</div>
-            <div><strong style="color:#e2e8f0;display:block;margin-bottom:.15rem;">Demo sin costo</strong>
-              30 minutos en vivo, configuramos tu clínica en el momento
-            </div>
-          </div>
-        </div>
 
-        <!-- Formulario lado derecho -->
-        <form id="lp-contact-form" class="lp-contact-form" onsubmit="submitContactForm(event)">
-          <div class="lp-cf-row">
-            <div class="lp-cf-field">
-              <label for="cf-name">Tu nombre</label>
-              <input id="cf-name" type="text" placeholder="Dr. Ana García" required autocomplete="name" />
+          <form id="lp-contact-form" class="lp-contact-form" onsubmit="submitContactForm(event)">
+            <div class="lp-cf-row">
+              <div class="lp-cf-field">
+                <label for="cf-name">Tu nombre</label>
+                <input id="cf-name" type="text" placeholder="Dra. Ana García" required autocomplete="name" />
+              </div>
+              <div class="lp-cf-field">
+                <label for="cf-email">Correo electrónico</label>
+                <input id="cf-email" type="email" placeholder="ana@consultorio.com" required autocomplete="email" />
+              </div>
             </div>
             <div class="lp-cf-field">
-              <label for="cf-email">Correo electrónico</label>
-              <input id="cf-email" type="email" placeholder="ana@clinica.com" required autocomplete="email" />
+              <label for="cf-clinic">Consultorio <span>(opcional)</span></label>
+              <input id="cf-clinic" type="text" placeholder="Nombre de tu consultorio" autocomplete="organization" />
             </div>
-          </div>
-          <div class="lp-cf-field">
-            <label for="cf-clinic">Clínica <span style="color:#475569;font-weight:400;text-transform:none;">(opcional)</span></label>
-            <input id="cf-clinic" type="text" placeholder="Nombre de tu clínica" autocomplete="organization" />
-          </div>
-          <div class="lp-cf-actions">
-            <button type="submit" class="lp-btn-hero-primary" id="cf-submit" style="padding:.8rem 1.6rem;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              Enviar solicitud
-            </button>
-            <span class="lp-cf-note">Se abrirá tu cliente de correo con los datos pre-rellenados.</span>
-          </div>
-        </form>
+            <div class="lp-cf-actions">
+              <button type="submit" class="lp-btn-hero-primary" id="cf-submit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Enviar solicitud
+              </button>
+              <span class="lp-cf-note">Se abrirá tu correo con los datos ya escritos.</span>
+            </div>
+          </form>
 
-      </div>
+        </div>
+      </section>
     </div>
-  </div>
+  </main>
 
-  <!-- ── Footer ── -->
+  <!-- ── Pie ── -->
   <footer class="lp-footer">
     <div class="lp-footer-inner">
       <div class="lp-footer-brand">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
           <path d="M9 11.5a3 3 0 0 0 6 0"/><line x1="12" y1="8" x2="12" y2="8.5"/>
         </svg>
         Med-Sync
       </div>
-      <nav class="lp-footer-links">
+      <nav class="lp-footer-links" aria-label="Pie de página">
         <a href="#" onclick="goToLogin(); return false;">Iniciar sesión</a>
+        <a href="#" onclick="goToSignup(); return false;">Prueba gratis 7 días</a>
         <a href="#" onclick="scrollToDemoForm(); return false;">Solicitar demo</a>
         <a href="mailto:alexisdehesa@gmail.com">Contacto</a>
       </nav>
     </div>
-    <div class="lp-footer-copy">&copy; 2026 Med-Sync &mdash; Gestión Dental Inteligente. Todos los derechos reservados.</div>
+    <div class="lp-footer-copy">&copy; 2026 Med-Sync &mdash; Para consultorios dentales.</div>
   </footer>
 
 </div><!-- /landing-page -->
 
 <!-- ── Landing toast ── -->
 <div id="lp-toast"></div>
-
-<!-- ═══════════════════════════ LOGIN PAGE ═══════════════════════════ -->
-<div id="login-page">
-  <div class="login-card">
-
-    <!-- ← Volver a la landing -->
-    <button class="login-back-btn" onclick="showLanding()" type="button">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      Página principal
-    </button>
-
-    <!-- Logo -->
-    <div class="login-logo">
-      <div class="icon-wrap">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
-          <path d="M9 11.5a3 3 0 0 0 6 0"/>
-          <line x1="12" y1="8" x2="12" y2="8.5"/>
-        </svg>
-      </div>
-      <h1>Med-Sync</h1>
-      <p>Sistema de Gestión Clínica</p>
-    </div>
-
-    <div id="login-error" class="alert alert-error"></div>
-
-    <form id="login-form">
-      <div class="form-group">
-        <label for="email">Correo electrónico</label>
-        <input type="email" id="email" placeholder="doctor@clinica.com" required autocomplete="username" />
-      </div>
-      <div class="form-group">
-        <label for="password">Contraseña</label>
-        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" />
-      </div>
-
-      <button type="submit" class="btn btn-primary btn-block" id="login-btn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
-        </svg>
-        Iniciar sesión
-      </button>
-
-      <div style="text-align:center;margin-top:1rem;">
-        <button type="button" class="login-forgot-link" onclick="openForgotModal()">
-          ¿Olvidaste tu contraseña?
-        </button>
-      </div>
-    </form>
-
-    <div class="login-divider">o</div>
-    <div class="login-signup-row">
-      ¿No tienes cuenta?&nbsp;
-      <button type="button" onclick="goToSignup()">Crear cuenta</button>
-    </div>
-
-  </div>
-</div>
 
 <!-- ═══ PAGE: Signup (prueba gratis 7 días) ═══ -->
 <div id="signup-page" style="display:none;">
@@ -5700,12 +5485,18 @@
     localStorage.removeItem('show_onboarding');
   }
 
+  // El login vive en la tarjeta del hero de la página de inicio.
   function showLogin() {
-    document.getElementById('landing-page').style.display   = 'none';
-    document.getElementById('login-page').style.display     = 'flex';
+    document.getElementById('landing-page').style.display   = 'block';
+    document.getElementById('login-page').style.display     = '';
     document.getElementById('signup-page').style.display    = 'none';
     document.getElementById('dashboard-page').style.display = 'none';
     document.getElementById('fab-new-patient').classList.remove('visible');
+    requestAnimationFrame(initLandingAnimations);
+    if (typeof HeroSphere !== 'undefined' && HeroSphere) HeroSphere.update();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('login-page').scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    document.getElementById('email').focus({ preventScroll: true });
   }
 
   function showSignup() {
@@ -9097,10 +8888,11 @@
   // ── Landing page ──────────────────────────────────────────────────────
   function showLanding() {
     document.getElementById('landing-page').style.display   = 'block';
-    document.getElementById('login-page').style.display     = 'none';
+    document.getElementById('login-page').style.display     = '';
     document.getElementById('signup-page').style.display    = 'none';
     document.getElementById('dashboard-page').style.display = 'none';
     requestAnimationFrame(initLandingAnimations);
+    if (HeroSphere) HeroSphere.update();
   }
 
   function goToLogin() {
@@ -9161,6 +8953,156 @@
     }, { threshold: 0.10 });
     els.forEach(el => obs.observe(el));
   }
+
+  // ── Esfera de partículas del hero (canvas, sin librerías) ─────────────
+  // ~1200 puntos en compu / ~500 en celular. Gira lento; el mouse o el toque
+  // aparta los puntos cercanos y vuelven con un resorte. Se pausa si la
+  // pestaña no está visible o el hero no se ve; con prefers-reduced-motion
+  // se dibuja una sola vez, quieta.
+  const HeroSphere = (() => {
+    const hero   = document.getElementById('lp-hero');
+    const canvas = document.getElementById('lp-sphere');
+    if (!hero || !canvas || !canvas.getContext) return null;
+    const ctx = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileMq     = window.matchMedia('(max-width: 767px)');
+
+    let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0;
+    let count = 0, base = null, off = null;   // base: x,y,z unitarios; off: dx,dy,vx,vy en px
+    let angle = 0, raf = 0, last = 0;
+    let inView = true, running = false;
+    const pointer = { x: 0, y: 0, active: false };
+
+    function build(n) {
+      count = n;
+      base = new Float32Array(n * 3);
+      off  = new Float32Array(n * 4);
+      const golden = Math.PI * (3 - Math.sqrt(5));     // reparto Fibonacci: parejo en la esfera
+      for (let i = 0; i < n; i++) {
+        const y = 1 - (i / (n - 1)) * 2;
+        const r = Math.sqrt(1 - y * y);
+        const t = golden * i;
+        base[i * 3] = Math.cos(t) * r; base[i * 3 + 1] = y; base[i * 3 + 2] = Math.sin(t) * r;
+      }
+    }
+
+    function layout() {
+      const rect = hero.getBoundingClientRect();
+      W = Math.max(1, rect.width); H = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const wanted = mobileMq.matches ? 500 : 1200;
+      if (wanted !== count) build(wanted);
+      if (mobileMq.matches) {
+        R = Math.min(W * 0.28, 115); cx = W * 0.5; cy = R + 24;
+      } else {
+        R = Math.min(H * 0.34, W * 0.19); cx = W * 0.52; cy = H * 0.5;
+      }
+    }
+
+    function frame(dt) {
+      ctx.clearRect(0, 0, W, H);
+      const cosA = Math.cos(angle), sinA = Math.sin(angle);
+      const tilt = 0.35, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      const reach = mobileMq.matches ? 90 : 140;
+      const reach2 = reach * reach;
+      const k = Math.min(dt / 16.7, 3);                 // pasos normalizados a 60 fps
+      for (let i = 0; i < count; i++) {
+        const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+        // giro en Y y una inclinación fija en X
+        const x1 = bx * cosA + bz * sinA;
+        const z1 = -bx * sinA + bz * cosA;
+        const y2 = by * cosT - z1 * sinT;
+        const z2 = by * sinT + z1 * cosT;
+        const persp = 2.6 / (2.6 + z2);                 // z2 ∈ [-1,1]; delante = z2 < 0
+        let sx = cx + x1 * R * persp;
+        let sy = cy + y2 * R * persp;
+
+        const o = i * 4;
+        if (pointer.active) {
+          const dx = sx + off[o] - pointer.x, dy = sy + off[o + 1] - pointer.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < reach2 && d2 > 0.01) {
+            const d = Math.sqrt(d2);
+            const f = (1 - d / reach) * (1 - d / reach) * 3.2 * k;
+            off[o + 2] += (dx / d) * f; off[o + 3] += (dy / d) * f;
+          }
+        }
+        // resorte de regreso + amortiguación
+        off[o + 2] = (off[o + 2] - off[o] * 0.045 * k) * Math.pow(0.86, k);
+        off[o + 3] = (off[o + 3] - off[o + 1] * 0.045 * k) * Math.pow(0.86, k);
+        off[o]     += off[o + 2] * k;
+        off[o + 1] += off[o + 3] * k;
+        sx += off[o]; sy += off[o + 1];
+
+        const depth = (1 - z2) / 2;                     // 0 atrás … 1 delante
+        const size = (0.8 + depth * 1.4) * persp;
+        ctx.globalAlpha = 0.18 + depth * 0.62;
+        ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function tick(now) {
+      raf = 0;
+      if (!running) return;
+      const dt = last ? Math.min(now - last, 64) : 16.7;
+      last = now;
+      angle += dt * 0.00012;                            // giro lento: ~52 s por vuelta
+      frame(dt);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function setColor() { ctx.fillStyle = '#1a7db0'; }
+
+    function update() {
+      const shouldRun = inView && !document.hidden && !reduceMotion.matches && hero.offsetParent !== null;
+      if (reduceMotion.matches) { running = false; layout(); setColor(); frame(16.7); }
+      if (shouldRun && !running) { running = true; last = 0; if (!raf) raf = requestAnimationFrame(tick); }
+      if (!shouldRun && running) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+      canvas.dataset.state = reduceMotion.matches ? 'static' : (running ? 'running' : 'paused');
+      canvas.dataset.particles = String(count);
+    }
+
+    function localPoint(clientX, clientY) {
+      const r = hero.getBoundingClientRect();
+      pointer.x = clientX - r.left; pointer.y = clientY - r.top; pointer.active = true;
+    }
+
+    if (!reduceMotion.matches) {
+      hero.addEventListener('pointermove', e => localPoint(e.clientX, e.clientY));
+      hero.addEventListener('pointerdown', e => localPoint(e.clientX, e.clientY));
+      hero.addEventListener('pointerleave', () => { pointer.active = false; });
+      hero.addEventListener('pointerup',     e => { if (e.pointerType !== 'mouse') pointer.active = false; });
+      hero.addEventListener('pointercancel', () => { pointer.active = false; });
+      // En celular el navegador toma el gesto para hacer scroll: se sigue el dedo con touch pasivo.
+      hero.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) localPoint(t.clientX, t.clientY); }, { passive: true });
+      hero.addEventListener('touchend', () => { pointer.active = false; }, { passive: true });
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => { inView = entries[0].isIntersecting; update(); }).observe(hero);
+    }
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => { layout(); setColor(); if (!running) frame(16.7); }).observe(hero);
+    } else {
+      window.addEventListener('resize', () => { layout(); setColor(); });
+    }
+    document.addEventListener('visibilitychange', update);
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', update);
+
+    layout(); setColor();
+    return {
+      update,
+      // Solo lectura, para pruebas: cuánto se apartaron los puntos (px).
+      stats() {
+        let max = 0;
+        for (let i = 0; i < count; i++) max = Math.max(max, Math.hypot(off[i * 4], off[i * 4 + 1]));
+        return { particles: count, state: canvas.dataset.state, maxOffset: Math.round(max * 10) / 10 };
+      },
+    };
+  })();
 
   // ── Init ──────────────────────────────────────────────────────────────
   (function init() {
