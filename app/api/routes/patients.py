@@ -4,7 +4,6 @@ import random
 import re
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -407,8 +406,10 @@ async def get_patient_timeline(
             items.append({
                 "type": "pdf",
                 "date": record.created_at.date().isoformat(),
-                "url": f"/{record.s3_pdf_key}",
-                "filename": Path(record.s3_pdf_key).name,
+                # Siempre por la ruta con permisos y auditoría, nunca la llave interna.
+                "url": f"/api/v1/medical-records/{record.id}/download",
+                "record_id": str(record.id),
+                "filename": f"expediente_{record.id}",
             })
 
     items.sort(key=lambda x: x["date"], reverse=True)

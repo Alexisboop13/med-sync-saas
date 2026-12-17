@@ -2457,6 +2457,62 @@
       .fc-timeGridDay-view .fc-cal-event .ev-time { font-size: 12px; }
     }
 
+    /* ══════════════ EXPEDIENTES, COMPLETAR CONSULTA Y DIÁLOGO PROPIO ══════════════ */
+    .exp-file-hint { color: var(--gray-500, #6b7280); display: block; margin-top: 4px; font-size: var(--fs-small); }
+
+    /* Completar consulta */
+    .cn-card { max-width: 560px; }
+    .cn-sub { margin-top: 2px; font-size: var(--fs-small); color: var(--gray-600); }
+    .cn-prev { background: var(--gray-50, #f8fafc); border: 1px solid var(--gray-200); border-radius: 10px;
+               padding: var(--sp-3); margin-bottom: var(--sp-4); }
+    .cn-prev-title { font-size: var(--fs-small); font-weight: 600; color: var(--gray-600); margin-bottom: var(--sp-1); }
+    .cn-prev-list { margin: 0; padding-left: 1.1rem; font-size: .875rem; color: var(--gray-700, #374151);
+                    max-height: 140px; overflow-y: auto; white-space: pre-line; }
+    .cn-prev-list li + li { margin-top: var(--sp-1); }
+    .cn-hint { font-size: var(--fs-small); color: var(--gray-500, #6b7280); margin-top: var(--sp-2); }
+    .cn-actions { justify-content: flex-end; }
+
+    /* Visor de archivo */
+    .file-viewer-card { max-width: 900px; }
+    .fv-stage { display: flex; justify-content: center; align-items: center; min-height: 120px;
+                background: var(--gray-50, #f8fafc); border-radius: 10px; padding: var(--sp-2); }
+    .fv-stage img { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: 6px; }
+    .fv-stage p { color: var(--gray-600); font-size: .9rem; text-align: center; }
+    .fv-actions { justify-content: flex-end; }
+    #file-viewer-modal [hidden] { display: none !important; }   /* .btn no debe ganarle a hidden */
+
+    /* Diálogo de confirmación propio (reemplaza confirm()/alert() del navegador) */
+    #ui-confirm { z-index: 400; }
+    .ui-confirm-card { max-width: 400px; }
+    .ui-confirm-card .modal-body { padding: var(--sp-4) 1.5rem 1.25rem; }
+    .ui-confirm-text { font-size: .95rem; color: var(--gray-800); line-height: 1.5; white-space: pre-line; }
+    .ui-confirm-actions { justify-content: flex-end; margin-top: var(--sp-4); }
+
+    @media (max-width: 639.98px) {
+      /* Completar consulta: pantalla completa con botones fijos abajo, como la Agenda */
+      #complete-notes-modal { padding: 0; align-items: stretch; }
+      #complete-notes-modal .modal-card { max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0;
+                                          display: flex; flex-direction: column; }
+      #complete-notes-modal .modal-header { position: sticky; top: 0; z-index: 2; background: var(--white); padding: var(--sp-3) var(--sp-4); }
+      #complete-notes-modal .modal-body { padding: var(--sp-4); flex: 1 0 auto; display: flex; flex-direction: column; }
+      #complete-notes-modal .form-row { grid-template-columns: 1fr; }
+      #complete-notes-modal textarea { font-size: 16px; }   /* evita el zoom de iOS */
+      #complete-notes-modal input { font-size: 16px; }
+      .cn-actions {
+        position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2);
+        margin: auto calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));   /* auto: se va al fondo */
+        padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+        background: var(--white); border-top: 1px solid var(--gray-200);
+      }
+      .cn-actions .btn { justify-content: center; min-height: 48px; white-space: nowrap; padding-inline: var(--sp-2); gap: 6px; }
+
+      /* Diálogo propio: hoja que sube desde abajo, botones grandes */
+      #ui-confirm { align-items: flex-end; padding: 0; }
+      .ui-confirm-card { max-width: none; border-radius: 18px 18px 0 0; border: 0;
+                         padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .ui-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+      .ui-confirm-actions .btn { justify-content: center; min-height: 48px; }
+    }
   </style>
 </head>
 <body>
@@ -3233,7 +3289,7 @@
                 <th>Fecha</th>
                 <th id="exp-th-notas">Notas</th>
                 <th>Doctor</th>
-                <th id="exp-th-pdf" style="width:80px;">PDF</th>
+                <th id="exp-th-pdf" style="width:80px;">Archivo</th>
               </tr>
             </thead>
             <tbody id="exp-body">
@@ -3904,19 +3960,21 @@
     <div class="modal-body">
       <div id="exp-modal-error"   class="alert alert-error"></div>
       <div id="exp-modal-success" class="alert alert-success"></div>
-      <form id="exp-form">
+      <form id="exp-form" novalidate>
         <div class="form-row">
           <div class="form-group">
             <label for="exp-patient">Paciente <span style="color:var(--red)">*</span></label>
             <select id="exp-patient" required>
               <option value="">— Seleccionar paciente —</option>
             </select>
+            <div class="fb-field-error" id="exp-patient-error"></div>
           </div>
           <div class="form-group">
             <label for="exp-doctor">Doctor <span style="color:var(--red)">*</span></label>
             <select id="exp-doctor" required>
               <option value="">— Seleccionar doctor —</option>
             </select>
+            <div class="fb-field-error" id="exp-doctor-error"></div>
           </div>
         </div>
         <div class="form-group">
@@ -3924,12 +3982,13 @@
           <textarea id="exp-notes" rows="4" placeholder="Diagnóstico, tratamiento, observaciones..." style="resize:none;"></textarea>
         </div>
         <div class="form-group">
-          <label for="exp-pdf">Archivo PDF (opcional)</label>
-          <input type="file" id="exp-pdf" accept=".pdf,application/pdf" />
-          <small style="color:#6b7280;display:block;margin-top:4px;">Máximo 10 MB · Solo archivos PDF</small>
+          <label for="exp-pdf">Archivo (opcional)</label>
+          <input type="file" id="exp-pdf" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+          <small class="exp-file-hint" id="exp-pdf-hint">PDF o imagen (JPG, PNG) · máximo 5 MB. Radiografías y fotos intraorales también.</small>
+          <div class="fb-field-error" id="exp-pdf-error"></div>
         </div>
         <div class="modal-actions">
-          <button type="submit" class="btn btn-success" id="exp-submit-btn">
+          <button type="submit" class="btn btn-primary" id="exp-submit-btn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
@@ -3938,6 +3997,44 @@
           <button type="button" class="btn btn-outline" onclick="closeExpModal()">Cancelar</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DIÁLOGO: confirmación propia (en lugar de confirm() del navegador) ═══ -->
+<div id="ui-confirm" class="modal-overlay" style="display:none;">
+  <div class="modal-card ui-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="ui-confirm-title" aria-describedby="ui-confirm-text">
+    <div class="modal-header">
+      <h3 id="ui-confirm-title">Confirmar</h3>
+      <button class="modal-close" id="ui-confirm-x" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="ui-confirm-text" id="ui-confirm-text"></p>
+      <div class="modal-actions ui-confirm-actions">
+        <button type="button" class="btn btn-outline" id="ui-confirm-cancel">Volver</button>
+        <button type="button" class="btn btn-primary" id="ui-confirm-ok">Aceptar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Visor de archivo del expediente ═══ -->
+<div id="file-viewer-modal" class="modal-overlay" style="display:none;" onclick="closeFileViewerOverlay(event)">
+  <div class="modal-card file-viewer-card" role="dialog" aria-modal="true" aria-labelledby="fv-title">
+    <div class="modal-header">
+      <h3 id="fv-title">Archivo del expediente</h3>
+      <button class="modal-close" onclick="closeFileViewer()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="fv-stage">
+        <img id="fv-img" alt="Archivo del expediente" hidden />
+        <p id="fv-pdf-msg" hidden>Tu navegador bloqueó la ventana nueva. Toca “Abrir PDF” para verlo.</p>
+      </div>
+      <div class="modal-actions fv-actions">
+        <a class="btn btn-outline" id="fv-download" download>Descargar</a>
+        <a class="btn btn-primary" id="fv-open-pdf" target="_blank" rel="noopener" hidden>Abrir PDF</a>
+        <button type="button" class="btn btn-outline" onclick="closeFileViewer()">Cerrar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -4054,6 +4151,7 @@
         <!-- Add-note form -->
         <div id="ad-add-note-form" style="display:none; margin-bottom:.55rem;">
           <textarea id="ad-note-input" rows="3" style="width:100%; box-sizing:border-box; resize:vertical; border:1px solid var(--gray-300,#d1d5db); border-radius:var(--radius,6px); padding:.45rem .6rem; font-family:inherit;" placeholder="Observaciones, diagnóstico, indicaciones..."></textarea>
+          <div class="fb-field-error" id="ad-note-error"></div>
           <div style="display:flex; gap:.4rem; justify-content:flex-end; margin-top:.3rem;">
             <button class="btn btn-outline btn-sm" onclick="cancelAddNote()">Cancelar</button>
             <button class="btn btn-primary btn-sm" onclick="submitAddNote()">Guardar nota</button>
@@ -4160,21 +4258,22 @@
 
 <!-- ═══ MODAL: Completar cita con notas ═══ -->
 <div id="complete-notes-modal" class="modal-overlay" style="display:none;" onclick="closeCompleteNotesOverlay(event)">
-  <div class="modal-card" style="max-width:520px;">
+  <div class="modal-card cn-card" role="dialog" aria-modal="true" aria-labelledby="cn-title">
     <div class="modal-header">
       <div>
-        <h3>Completar consulta</h3>
-        <p style="font-size:.8rem;color:var(--gray-600);margin:.15rem 0 0;">Las notas quedan guardadas en el historial clínico</p>
+        <h3 id="cn-title">Completar consulta</h3>
+        <p class="cn-sub" id="cn-sub">¿Quieres agregar notas, diagnóstico o tratamiento? Es opcional.</p>
       </div>
       <button class="modal-close" onclick="closeCompleteNotesModal()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
       <div id="cn-error" class="alert alert-error" style="display:none;margin-bottom:1rem;"></div>
+      <section class="cn-prev" id="cn-prev" hidden>
+        <p class="cn-prev-title">Notas anteriores de esta cita</p>
+        <ul class="cn-prev-list" id="cn-prev-list"></ul>
+      </section>
       <div class="form-group">
-        <label for="cn-notes" style="font-weight:700;">
-          Notas de la consulta
-          <span style="font-weight:400;color:var(--gray-600);font-size:.78rem;margin-left:.4rem;">(opcional — visible solo para doctores y dueño)</span>
-        </label>
+        <label for="cn-notes">Notas de la consulta</label>
         <textarea id="cn-notes" rows="4" placeholder="Evolución, observaciones, hallazgos clínicos..."></textarea>
       </div>
       <div class="form-row">
@@ -4187,11 +4286,12 @@
           <input type="text" id="cn-treatment" placeholder="Medicamento, procedimiento..." autocomplete="off" />
         </div>
       </div>
-      <div class="modal-actions" style="justify-content:flex-end;margin-top:.75rem;">
-        <button class="btn btn-outline" onclick="closeCompleteNotesModal()">Cancelar</button>
-        <button class="btn btn-success" id="cn-submit-btn" onclick="submitCompleteWithNotes()">
+      <p class="cn-hint">Lo que escribas se guarda en las notas de la cita y en el expediente del paciente. Solo lo ven doctores y el dueño.</p>
+      <div class="modal-actions cn-actions">
+        <button type="button" class="btn btn-outline" id="cn-skip-btn" onclick="submitCompleteWithNotes(true)">Completar sin notas</button>
+        <button type="button" class="btn btn-primary" id="cn-submit-btn" onclick="submitCompleteWithNotes(false)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          Completar consulta
+          Guardar y completar
         </button>
       </div>
     </div>
@@ -4399,6 +4499,55 @@
     const el = document.getElementById(id);
     el.className = 'alert';
   }
+
+  // Confirmación propia: devuelve una promesa (true = aceptar). Se cierra con el
+  // fondo, ESC o los botones. ESC no llega a la ventana de abajo.
+  function uiConfirm(text, { title = 'Confirmar', okText = 'Aceptar', cancelText = 'Volver', danger = false } = {}) {
+    const ov     = document.getElementById('ui-confirm');
+    const ok     = document.getElementById('ui-confirm-ok');
+    const cancel = document.getElementById('ui-confirm-cancel');
+    const x      = document.getElementById('ui-confirm-x');
+    document.getElementById('ui-confirm-title').textContent = title;
+    document.getElementById('ui-confirm-text').textContent  = text;
+    ok.textContent     = okText;
+    cancel.textContent = cancelText;
+    ok.className = 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary');
+    const prevFocus = document.activeElement;
+    return new Promise(resolve => {
+      const done = (val) => {
+        ov.style.display = 'none';
+        document.removeEventListener('keydown', onKey, true);
+        ov.removeEventListener('click', onOverlay);
+        ok.onclick = cancel.onclick = x.onclick = null;
+        if (prevFocus && prevFocus.focus) prevFocus.focus();
+        resolve(val);
+      };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); }
+      };
+      const onOverlay = (e) => { if (e.target === ov) done(false); };
+      ok.onclick = () => done(true);
+      cancel.onclick = x.onclick = () => done(false);
+      document.addEventListener('keydown', onKey, true);
+      ov.addEventListener('click', onOverlay);
+      ov.style.display = 'flex';
+      (danger ? cancel : ok).focus();
+    });
+  }
+
+  // ESC cierra la ventana de hasta arriba usando su propia ✕ (así respeta sus
+  // validaciones, p. ej. "cambios sin guardar"). uiConfirm tiene su propio manejo.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (document.getElementById('ui-confirm').style.display === 'flex') return;   // lo maneja uiConfirm
+    const open = [...document.querySelectorAll('.modal-overlay')]
+      .filter(el => el.id !== 'ui-confirm' && getComputedStyle(el).display !== 'none');
+    if (!open.length) return;
+    const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    const top = open.reduce((a, b) => (z(b) >= z(a) ? b : a));
+    const btn = top.querySelector('.modal-close');
+    if (btn) btn.click();
+  }, true);
 
   function setLoading(btnId, loading) {
     const btn = document.getElementById(btnId);
@@ -5386,7 +5535,7 @@
   }
 
   async function _todayCancel(id, btn) {
-    if (!confirm('¿Cancelar esta cita?')) return;
+    if (!(await uiConfirm('Se cancelará la cita y el horario quedará libre.', { title: '¿Cancelar esta cita?', okText: 'Cancelar cita', cancelText: 'Volver', danger: true }))) return;
     if (btn) { btn.disabled = true; btn.textContent = '…'; }
     try {
       const res = await fetch(`${API}/api/v1/appointments/${id}/status`, {
@@ -5805,39 +5954,15 @@
     }
   }
 
-  async function _inicioComplete(id) {
+  // "Completar" siempre pregunta si se quieren agregar notas (ventana
+  // "Completar consulta"), tenga o no notas previas la cita.
+  function _inicioComplete(id) {
     document.getElementById('appt-detail-id').value = id;
-    try {
-      const noteRes = await fetch(`${API}/api/v1/appointments/${id}/notes`, { headers: authHeaders() });
-      const notesData = noteRes.ok ? await noteRes.json() : [];
-      const notes = Array.isArray(notesData) ? notesData : (notesData.items || []);
-      if (notes.length > 0) {
-        await _doDirectComplete(id);
-      } else {
-        _openCompleteNotesModal();
-      }
-    } catch (_) {
-      _openCompleteNotesModal();
-    }
-  }
-
-  async function _doDirectComplete(id) {
-    try {
-      const res = await fetch(`${API}/api/v1/appointments/${id}/status`, {
-        method: 'PATCH',
-        headers: authHeaders(),
-        body: JSON.stringify({ status: 'completed' }),
-      });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || `Error ${res.status}`); }
-      showToast('Cita marcada como completada.', 'success');
-      _loadInicioAppts();
-    } catch (err) {
-      showToast(`Error al completar: ${err.message}`, 'error');
-    }
+    _openCompleteNotesModal();
   }
 
   async function _inicioNoShow(id) {
-    if (!confirm('¿Confirmar que el paciente no asistió a esta cita?')) return;
+    if (!(await uiConfirm('La cita quedará marcada como “No asistió”.', { title: '¿El paciente no asistió?', okText: 'Sí, no asistió', danger: true }))) return;
     try {
       const res = await fetch(`${API}/api/v1/appointments/${id}/mark-no-show`, {
         method: 'PATCH', headers: authHeaders(),
@@ -5851,7 +5976,7 @@
   }
 
   async function _inicioCancel(id) {
-    if (!confirm('¿Cancelar esta cita?')) return;
+    if (!(await uiConfirm('Se cancelará la cita y el horario quedará libre.', { title: '¿Cancelar esta cita?', okText: 'Cancelar cita', cancelText: 'Volver', danger: true }))) return;
     try {
       const res = await fetch(`${API}/api/v1/appointments/${id}/status`, {
         method: 'PATCH',
@@ -7025,9 +7150,9 @@
     _docFormSnapshot = _docFormSnapshotStr();
   }
 
-  function closeDoctorModal() {
+  async function closeDoctorModal() {
     if (_docFormSnapshot !== null && _docFormSnapshotStr() !== _docFormSnapshot) {
-      if (!confirm('Tienes cambios sin guardar. ¿Deseas cerrar sin guardar?')) return;
+      if (!(await uiConfirm('Los cambios que hiciste se perderán.', { title: 'Tienes cambios sin guardar', okText: 'Cerrar sin guardar', cancelText: 'Seguir editando', danger: true }))) return;
     }
     document.getElementById('doctor-modal').style.display = 'none';
   }
@@ -8015,12 +8140,16 @@
     if (form) form.style.display = 'none';
     const input = document.getElementById('ad-note-input');
     if (input) input.value = '';
+    const noteErr = document.getElementById('ad-note-error');
+    if (noteErr) noteErr.textContent = '';
   }
 
   async function submitAddNote() {
     const id      = document.getElementById('appt-detail-id').value;
     const content = document.getElementById('ad-note-input').value.trim();
-    if (!content) { alert('La nota no puede estar vacía.'); return; }
+    const noteErr = document.getElementById('ad-note-error');
+    noteErr.textContent = content ? '' : 'Escribe la nota antes de guardarla.';
+    if (!content) { document.getElementById('ad-note-input').focus(); return; }
     let res;
     try {
       res = await fetch(`${API}/api/v1/appointments/${id}/notes`, {
@@ -8044,7 +8173,7 @@
   }
 
   async function deleteApptNote(noteId) {
-    if (!confirm('¿Eliminar esta nota? Esta acción no se puede deshacer.')) return;
+    if (!(await uiConfirm('Esta acción no se puede deshacer.', { title: '¿Eliminar esta nota?', okText: 'Eliminar', danger: true }))) return;
     const id = document.getElementById('appt-detail-id').value;
     try {
       const res = await fetch(`${API}/api/v1/appointments/${id}/notes/${noteId}`, {
@@ -8265,20 +8394,61 @@
     await _doChangeApptStatus(newStatus);
   }
 
-  function _openCompleteNotesModal() {
-    document.getElementById('cn-notes').value     = '';
-    document.getElementById('cn-diagnosis').value = '';
-    document.getElementById('cn-treatment').value = '';
+  // Estado de la ventana "Completar consulta". Recuerda lo que ya se guardó para
+  // que un reintento (tras un error) no duplique la nota ni el expediente.
+  let _cn = { apptId: null, appt: null, noteSaved: false, recordSaved: false, busy: false };
+
+  async function _openCompleteNotesModal() {
+    const apptId = document.getElementById('appt-detail-id').value;
+    _cn = { apptId, appt: null, noteSaved: false, recordSaved: false, busy: false };
+    ['cn-notes', 'cn-diagnosis', 'cn-treatment'].forEach(id => { document.getElementById(id).value = ''; });
     const errEl = document.getElementById('cn-error');
     errEl.style.display = 'none';
     errEl.textContent   = '';
-    const btn = document.getElementById('cn-submit-btn');
-    btn.disabled  = false;
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Completar consulta';
+    _cnSetBusy(false);
+    document.getElementById('cn-prev').hidden = true;
+    document.getElementById('cn-prev-list').innerHTML = '';
+    document.getElementById('cn-sub').textContent = '¿Quieres agregar notas, diagnóstico o tratamiento? Es opcional.';
     document.getElementById('complete-notes-modal').style.display = 'flex';
+
+    // Datos de la cita (paciente/doctor para el expediente) y notas previas.
+    try {
+      const [aRes, nRes] = await Promise.all([
+        fetch(`${API}/api/v1/appointments/${apptId}`, { headers: authHeaders() }),
+        fetch(`${API}/api/v1/appointments/${apptId}/notes`, { headers: authHeaders() }),
+      ]);
+      if (_cn.apptId !== apptId) return;            // se abrió otra cita mientras tanto
+      if (aRes.ok) {
+        _cn.appt = await aRes.json();
+        const who = patientName(_cn.appt);
+        if (who && who !== '—') document.getElementById('cn-sub').textContent =
+          `${who} · ¿Quieres agregar notas, diagnóstico o tratamiento? Es opcional.`;
+      }
+      if (nRes.ok) {
+        const data  = await nRes.json();
+        const notes = Array.isArray(data) ? data : (data.items || []);
+        if (notes.length) {
+          document.getElementById('cn-prev-list').innerHTML = notes.map(n =>
+            `<li>${_escHtml(n.content ?? n.content_enc ?? '')}</li>`).join('');
+          document.getElementById('cn-prev').hidden = false;
+        }
+      }
+    } catch (_) { /* la ventana funciona igual sin estos datos */ }
+  }
+
+  function _cnSetBusy(busy, label) {
+    _cn.busy = busy;
+    const btn  = document.getElementById('cn-submit-btn');
+    const skip = document.getElementById('cn-skip-btn');
+    btn.disabled = busy; skip.disabled = busy;
+    btn.innerHTML = busy && label
+      ? '<span class="btn-spinner"></span>' + label
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Guardar y completar';
+    skip.textContent = busy && !label ? 'Completando…' : 'Completar sin notas';
   }
 
   function closeCompleteNotesModal() {
+    if (_cn.busy) return;
     document.getElementById('complete-notes-modal').style.display = 'none';
   }
 
@@ -8286,60 +8456,76 @@
     if (e.target === document.getElementById('complete-notes-modal')) closeCompleteNotesModal();
   }
 
-  async function submitCompleteWithNotes() {
-    const apptId    = document.getElementById('appt-detail-id').value;
-    const notes     = document.getElementById('cn-notes').value.trim();
-    const diagnosis = document.getElementById('cn-diagnosis').value.trim();
-    const treatment = document.getElementById('cn-treatment').value.trim();
+  async function _cnJson(res, fallback) {
+    if (res.status === 401) { logout(); throw new Error('Tu sesión expiró.'); }
+    if (res.ok) return res.status === 204 ? null : res.json().catch(() => null);
+    const err = await res.json().catch(() => ({}));
+    throw new Error(_apiErrMsg(err, fallback));
+  }
+
+  // Agrega lo escrito al expediente de esta cita (o lo crea). Lo resuelve el backend,
+  // así funciona aunque quien completa no sea el doctor del expediente.
+  async function _cnSaveRecord(notes, diagnosis, treatment) {
+    const r = await _cnJson(await fetch(
+      `${API}/api/v1/medical-records/by-appointment/${encodeURIComponent(_cn.apptId)}/append`, {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({
+          ...(notes     && { observations: notes }),
+          ...(diagnosis && { diagnosis }),
+          ...(treatment && { treatment }),
+        }),
+      }), 'No se pudo guardar en el expediente.');
+    return (r && r.action) || 'created';
+  }
+
+  async function submitCompleteWithNotes(skipNotes) {
+    if (_cn.busy) return;
+    const apptId    = _cn.apptId || document.getElementById('appt-detail-id').value;
+    const notes     = skipNotes ? '' : document.getElementById('cn-notes').value.trim();
+    const diagnosis = skipNotes ? '' : document.getElementById('cn-diagnosis').value.trim();
+    const treatment = skipNotes ? '' : document.getElementById('cn-treatment').value.trim();
+    const hasContent = !!(notes || diagnosis || treatment);
 
     const errEl = document.getElementById('cn-error');
-    const btn   = document.getElementById('cn-submit-btn');
     errEl.style.display = 'none';
-    btn.disabled  = true;
-    btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;margin:0;border-width:2px;"></div> Guardando…';
+    _cnSetBusy(true, hasContent ? 'Guardando…' : '');
 
     try {
-      // 1. Guardar nota clínica si hay contenido
-      const noteParts = [];
-      if (notes)     noteParts.push(notes);
-      if (diagnosis) noteParts.push(`Diagnóstico: ${diagnosis}`);
-      if (treatment) noteParts.push(`Tratamiento: ${treatment}`);
-
-      if (noteParts.length > 0) {
-        const noteRes = await fetch(`${API}/api/v1/appointments/${apptId}/notes`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ content: noteParts.join('\n\n') }),
-        });
-        if (!noteRes.ok) {
-          const err = await noteRes.json().catch(() => ({}));
-          throw new Error(err.detail || `Error guardando notas: ${noteRes.status}`);
+      if (hasContent) {
+        // 1. Expediente (diagnóstico / tratamiento / notas) ligado a la cita
+        if (!_cn.recordSaved) {
+          _cn.recordAction = await _cnSaveRecord(notes, diagnosis, treatment);
+          _cn.recordSaved = true;
+        }
+        // 2. Nota en el historial de la cita
+        if (!_cn.noteSaved) {
+          const parts = [notes, diagnosis && `Diagnóstico: ${diagnosis}`, treatment && `Tratamiento: ${treatment}`].filter(Boolean);
+          await _cnJson(await fetch(`${API}/api/v1/appointments/${apptId}/notes`, {
+            method: 'POST', headers: authHeaders(),
+            body: JSON.stringify({ content: parts.join('\n\n') }),
+          }), 'No se pudieron guardar las notas.');
+          _cn.noteSaved = true;
         }
       }
-
-      // 2. Marcar como completada
-      const statusRes = await fetch(`${API}/api/v1/appointments/${apptId}/status`, {
-        method: 'PATCH',
-        headers: authHeaders(),
+      // 3. Solo al final se marca como completada: si algo falla antes, la cita sigue igual.
+      await _cnJson(await fetch(`${API}/api/v1/appointments/${apptId}/status`, {
+        method: 'PATCH', headers: authHeaders(),
         body: JSON.stringify({ status: 'completed' }),
-      });
-      if (!statusRes.ok) {
-        const err = await statusRes.json().catch(() => ({}));
-        throw new Error(err.detail || `Error actualizando estado: ${statusRes.status}`);
-      }
+      }), 'No se pudo marcar la cita como completada.');
 
-      // Éxito
+      _cn.busy = false;
       closeCompleteNotesModal();
       closeApptDetailModal();
       if (calendar) calendar.refetchEvents();
       _refreshInicioIfActive();
-      showToast(noteParts.length ? 'Consulta completada y notas guardadas.' : 'Cita marcada como completada.', 'success');
-
+      showToast(!hasContent ? 'Cita marcada como completada.'
+        : _cn.recordAction === 'signed'
+          ? 'Consulta completada. El expediente de esta cita ya estaba firmado: lo escrito quedó como nota de la cita.'
+          : 'Consulta completada. Notas y expediente guardados.', 'success');
     } catch (err) {
-      errEl.textContent   = err.message;
+      errEl.textContent   = err.message || 'No se pudo completar la consulta.';
       errEl.style.display = 'block';
-      btn.disabled  = false;
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Completar consulta';
+      _cnSetBusy(false);
     }
   }
 
@@ -8380,7 +8566,7 @@
 
   async function markNoShow() {
     const id = document.getElementById('appt-detail-id').value;
-    if (!confirm('¿Confirmar que el paciente no asistió a esta cita?')) return;
+    if (!(await uiConfirm('La cita quedará marcada como “No asistió”.', { title: '¿El paciente no asistió?', okText: 'Sí, no asistió', danger: true }))) return;
     try {
       const res = await fetch(`${API}/api/v1/appointments/${id}/mark-no-show`, {
         method: 'PATCH',
@@ -8724,7 +8910,7 @@
         const pdfBtn = r.s3_pdf_key
           ? `<button class="btn btn-outline btn-sm" onclick="viewExpedientePdf('${r.id}')">
                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-               Ver PDF
+               Ver archivo
              </button>`
           : '<span style="color:#9ca3af;font-size:.8rem;">—</span>';
         return `<tr>
@@ -8740,31 +8926,96 @@
     }
   }
 
+  // Abre el archivo del expediente (PDF, JPG o PNG). Lo pide al backend con el
+  // token (nunca por enlace público). Imágenes: visor dentro de la app. PDF: pestaña
+  // nueva; si el navegador la bloquea (iPhone), el visor ofrece "Abrir PDF".
+  let _fvUrl = null;
   async function viewExpedientePdf(recordId) {
     try {
       const res = await fetch(`${API}/api/v1/medical-records/${recordId}/download?inline=true`, { headers: authHeaders() });
-      if (!res.ok) throw new Error(`Error ${res.status}`);
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(_apiErrMsg(err, `Error ${res.status}`));
+      }
       const ct = res.headers.get('content-type') || '';
       if (ct.includes('application/json')) {
-        // S3 path: server returns a presigned URL
+        // Archivos viejos en S3: el servidor responde con un enlace temporal
         const { url } = await res.json();
         window.open(url, '_blank');
-      } else {
-        // Legacy local path: server streams the file bytes
-        const blob = await res.blob();
-        const url  = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return;
       }
+      const blob = await res.blob();
+      if (_fvUrl) URL.revokeObjectURL(_fvUrl);
+      _fvUrl = URL.createObjectURL(blob);
+      const isImg = ct.startsWith('image/');
+      const ext = isImg ? (ct.includes('png') ? 'png' : 'jpg') : 'pdf';
+      if (!isImg && window.open(_fvUrl, '_blank')) return;
+      const img = document.getElementById('fv-img');
+      img.hidden = !isImg;
+      if (isImg) img.src = _fvUrl; else img.removeAttribute('src');
+      document.getElementById('fv-pdf-msg').hidden = isImg;
+      const open = document.getElementById('fv-open-pdf');
+      open.hidden = isImg;
+      open.href = _fvUrl;
+      const dl = document.getElementById('fv-download');
+      dl.href = _fvUrl;
+      dl.download = `expediente.${ext}`;
+      document.getElementById('fv-title').textContent = isImg ? 'Imagen del expediente' : 'PDF del expediente';
+      document.getElementById('file-viewer-modal').style.display = 'flex';
     } catch (err) {
-      showToast('No se pudo abrir el PDF: ' + err.message, 'error');
+      showToast('No se pudo abrir el archivo: ' + err.message, 'error');
     }
+  }
+
+  function closeFileViewer() {
+    document.getElementById('file-viewer-modal').style.display = 'none';
+    const img = document.getElementById('fv-img');
+    img.removeAttribute('src');
+  }
+  function closeFileViewerOverlay(e) { if (e.target === document.getElementById('file-viewer-modal')) closeFileViewer(); }
+
+  // Límites para adjuntar archivos (GET /medical-records/storage-status).
+  let _fileLimits = { enabled: true, max_mb: 5 };
+  async function _loadFileLimits() {
+    try {
+      const res = await fetch(`${API}/api/v1/medical-records/storage-status`, { headers: authHeaders() });
+      if (res.ok) _fileLimits = await res.json();
+    } catch (_) { /* se quedan los valores por defecto */ }
+    const input = document.getElementById('exp-pdf');
+    const hint  = document.getElementById('exp-pdf-hint');
+    input.disabled = !_fileLimits.enabled;
+    hint.textContent = _fileLimits.enabled
+      ? `PDF o imagen (JPG, PNG) · máximo ${_fileLimits.max_mb} MB. Radiografías y fotos intraorales también.`
+      : 'La subida de archivos aún no está activa; guarda las notas y adjunta el archivo después.';
+  }
+
+  const _EXP_FILE_RE = /\.(pdf|jpe?g|png)$/i;
+  function validateExpedienteForm(data) {
+    const errors = {};
+    if (!data.patientId) errors.patient = 'Selecciona un paciente.';
+    if (!data.doctorId)  errors.doctor  = 'Selecciona un doctor.';
+    if (data.file) {
+      const okType = ['application/pdf', 'image/jpeg', 'image/png'].includes(data.file.type) || _EXP_FILE_RE.test(data.file.name);
+      if (!okType) errors.pdf = 'Solo se aceptan archivos PDF, JPG o PNG.';
+      else if (data.file.size > _fileLimits.max_mb * 1024 * 1024)
+        errors.pdf = `El archivo pesa ${(data.file.size / 1048576).toFixed(1)} MB; el máximo es ${_fileLimits.max_mb} MB.`;
+    }
+    return errors;
+  }
+
+  function _renderExpErrors(errors) {
+    ['patient', 'doctor', 'pdf'].forEach(k => {
+      document.getElementById(`exp-${k}-error`).textContent = errors[k] || '';
+    });
   }
 
   function openExpedienteModal() {
     hideAlert('exp-modal-error');
     hideAlert('exp-modal-success');
     document.getElementById('exp-form').reset();
+    _renderExpErrors({});
+    _loadFileLimits();
     _populateExpPatientSelect();
     // Pre-select patient if one is already chosen in the tab
     const tabSel = document.getElementById('exp-patient-select');
@@ -8788,6 +9039,10 @@
     const doctorId  = document.getElementById('exp-doctor').value;
     const notes     = document.getElementById('exp-notes').value.trim();
     const pdfFile   = document.getElementById('exp-pdf').files[0];
+
+    const errors = validateExpedienteForm({ patientId, doctorId, file: pdfFile });
+    _renderExpErrors(errors);
+    if (Object.keys(errors).length > 0) { setLoading('exp-submit-btn', false); return; }
 
     try {
       const res = await fetch(`${API}/api/v1/medical-records`, {
@@ -8815,8 +9070,14 @@
           body:    fd
         });
         if (!upRes.ok) {
+          // El expediente ya existe: se cierra la ventana para no crear un duplicado
+          // al reintentar, y se avisa qué pasó con el archivo.
           const err = await upRes.json().catch(() => ({}));
-          throw new Error('Expediente creado pero falló la subida del PDF: ' + _apiErrMsg(err, `Error ${upRes.status}`));
+          closeExpModal();
+          const tabSel = document.getElementById('exp-patient-select');
+          if (tabSel && tabSel.value === patientId) loadExpedientes(patientId);
+          showToast('Se guardaron las notas, pero el archivo no se pudo subir: ' + _apiErrMsg(err, `Error ${upRes.status}`), 'error');
+          return;
         }
       }
 
@@ -9070,10 +9331,8 @@
         return;
       }
       if (codeVal !== originalCode) {
-        if (!confirm('¿Seguro que quieres cambiar el identificador de expediente de este paciente?')) {
-          return;
-        }
-        if (!confirm(`Vas a cambiar el identificador de "${originalCode || '(sin código)'}" a "${codeVal}". ¿Confirmas el cambio?`)) {
+        if (!(await uiConfirm(`Vas a cambiar el identificador de expediente de “${originalCode || '(sin código)'}” a “${codeVal}”.`,
+              { title: '¿Cambiar el identificador?', okText: 'Cambiar identificador' }))) {
           return;
         }
         newCode = codeVal;
@@ -9231,7 +9490,7 @@
   });
 
   async function confirmDeleteLocation(locId, locName) {
-    if (!confirm(`¿Eliminar la ubicación "${locName}"? Esta acción no se puede deshacer.`)) return;
+    if (!(await uiConfirm('Esta acción no se puede deshacer.', { title: `¿Eliminar la ubicación “${locName}”?`, okText: 'Eliminar', danger: true }))) return;
     try {
       const res = await fetch(`${API}/api/v1/locations/${locId}`, { method: 'DELETE', headers: authHeaders() });
       if (res.status === 401) { logout(); return; }

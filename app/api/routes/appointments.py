@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import AnyStaff, ClinicContext, CurrentUser, DBSession, DoctorOrAbove, TenantContext
-from app.core import s3
+from app.core import file_store
 from app.core.crypto import DecryptionError, _load_keyring, decrypt
 from app.core.config import settings
 from app.core.email import send_appointment_confirmation, send_reschedule_proposal, send_reschedule_request_notification
@@ -62,7 +62,6 @@ from app.schemas.medical_record import MedicalRecordResponse
 from app.schemas.reschedule_request import RescheduleRequestPublicBody
 from app.models.reschedule_request import RescheduleRequest, RescheduleRequestStatus
 
-_MAX_PDF_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
 def _key_version() -> int:
@@ -1045,6 +1044,13 @@ _STATUS_TRANSITIONS: dict[AppointmentStatus, frozenset[AppointmentStatus]] = {
 }
 
 
+_TRANSITION_ERRORS: dict[AppointmentStatus, str] = {
+    AppointmentStatus.COMPLETED: "Esta cita ya estaba completada.",
+    AppointmentStatus.CANCELED: "Esta cita está cancelada; ya no se puede cambiar.",
+    AppointmentStatus.CANCELED_BY_PATIENT: "El paciente canceló esta cita; ya no se puede cambiar.",
+}
+
+
 @router.patch("/{appointment_id}/status", response_model=AppointmentResponse)
 @limiter.limit("100/minute")
 async def patch_appointment_status(
@@ -1071,9 +1077,8 @@ async def patch_appointment_status(
     if target not in allowed:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                f"Cannot transition '{current}' → '{target}'. "
-                f"Allowed: {[s.value for s in allowed] or ['none — terminal state']}."
+            detail=_TRANSITION_ERRORS.get(
+                current, "Esta cita ya no se puede cambiar de estado."
             ),
         )
 
@@ -1574,17 +1579,8 @@ async def attach_pdf_to_appointment(
     if appointment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found.")
 
-    if file.content_type != "application/pdf":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Only PDF files are accepted (application/pdf).",
-        )
-    content = await file.read()
-    if len(content) > _MAX_PDF_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File exceeds the 10 MB limit.",
-        )
+    content = await file.read(file_store.MAX_BYTES + 1)
+    file_store.validate(content)   # 413/422 en español antes de crear nada
 
     rec_result = await ctx.db.execute(
         select(MedicalRecord).where(
@@ -1605,10 +1601,7 @@ async def attach_pdf_to_appointment(
         ctx.db.add(record)
         await ctx.db.flush()
 
-    key = s3.build_key(str(ctx.clinic_id), str(record.id))
-    await s3.upload_file(content, key)
-
-    record.s3_pdf_key = key
+    await file_store.save(ctx, record, content)
     await ctx.db.commit()
     await ctx.db.refresh(record)
     return record

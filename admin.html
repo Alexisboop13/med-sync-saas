@@ -62,6 +62,22 @@
     .field-error { color: var(--red); font-size: .8rem; min-height: 1em; }
     .toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .9rem; z-index: 60; }
     .toast.ok { border-color: var(--green); } .toast.err { border-color: var(--red); }
+    /* Espacio */
+    .storage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin-bottom: .9rem; }
+    .storage-grid div { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; }
+    .storage-grid dt { color: var(--muted); font-size: .75rem; }
+    .storage-grid dd { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: .2rem; }
+    progress.meter { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border: 1px solid var(--line);
+                     border-radius: 999px; background: var(--bg); overflow: hidden; color: var(--green); }
+    progress.meter::-webkit-progress-bar { background: var(--bg); }
+    progress.meter::-webkit-progress-value { background: var(--green); border-radius: 999px; }
+    progress.meter::-moz-progress-bar { background: var(--green); border-radius: 999px; }
+    progress.meter.warn::-webkit-progress-value { background: var(--amber); }
+    progress.meter.warn::-moz-progress-bar { background: var(--amber); }
+    progress.meter.crit::-webkit-progress-value { background: var(--red); }
+    progress.meter.crit::-moz-progress-bar { background: var(--red); }
+    .storage-note { margin-top: .55rem; color: var(--text-2); font-size: .82rem; }
+    .storage-note.warn { color: var(--amber); } .storage-note.crit { color: var(--red); font-weight: 600; }
     @media (max-width: 767px) { main { padding: .75rem; } th, td { padding: .45rem; } }
   </style>
 </head>
@@ -73,6 +89,21 @@
 
   <main id="admin-main">
     <div id="state" class="state">Cargando…</div>
+
+    <section class="card hidden" id="storage-card" aria-labelledby="storage-title">
+      <div class="card-head">
+        <h2 id="storage-title">Espacio <span class="slug">(plan gratis de Neon)</span></h2>
+        <button class="btn" type="button" onclick="loadStorage()">Actualizar</button>
+      </div>
+      <dl class="storage-grid">
+        <div><dt>Base en total</dt><dd id="st-db">—</dd></div>
+        <div><dt>Archivos de expedientes</dt><dd id="st-files">—</dd></div>
+        <div><dt>Número de archivos</dt><dd id="st-count">—</dd></div>
+        <div><dt>Usado del límite</dt><dd id="st-pct">—</dd></div>
+      </dl>
+      <progress class="meter" id="st-meter" max="100" value="0" aria-label="Espacio usado de la base"></progress>
+      <p class="storage-note" id="st-note"></p>
+    </section>
 
     <section class="card hidden" id="clinics-card">
       <div class="card-head">
@@ -281,6 +312,31 @@
       onConfirm: async () => { replaceClinic(await API.post(`/admin/clinics/${c.id}/suspend`)); toast(`"${c.name}" suspendida.`); } });
   }
 
+  // ── Espacio ─────────────────────────────────────────────────────────────
+  const fmtBytes = b => b >= 1073741824 ? `${(b / 1073741824).toFixed(2)} GB`
+    : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`;
+
+  async function loadStorage() {
+    let st;
+    try { st = await API.get('/admin/storage'); }
+    catch (err) { document.getElementById('st-note').textContent = 'No se pudo leer el espacio.'; return; }
+    const pct = st.used_pct;
+    document.getElementById('st-db').textContent = `${fmtBytes(st.db_bytes)} de ${fmtBytes(st.limit_bytes)}`;
+    document.getElementById('st-files').textContent =
+      `${fmtBytes(st.files_bytes)} (${fmtBytes(st.files_table_bytes)} en disco)`;
+    document.getElementById('st-count').textContent = st.files_count.toLocaleString('es-MX');
+    document.getElementById('st-pct').textContent = `${pct.toLocaleString('es-MX')} %`;
+    const level = pct >= 85 ? 'crit' : pct >= 70 ? 'warn' : '';
+    const meter = document.getElementById('st-meter');
+    meter.className = 'meter' + (level ? ' ' + level : '');
+    meter.value = Math.min(pct, 100);
+    const note = document.getElementById('st-note');
+    note.className = 'storage-note' + (level ? ' ' + level : '');
+    note.textContent = level === 'crit' ? 'Es momento de pasar los archivos a Backblaze.'
+      : level === 'warn' ? 'Vas arriba del 70 %: planea pasar los archivos a Backblaze.'
+      : 'Hay espacio de sobra. Al llegar al 70 % la barra se pone ámbar y al 85 % roja.';
+  }
+
   // ── Fallas e ideas ──────────────────────────────────────────────────────
   async function loadFeedback() {
     const qs = new URLSearchParams();
@@ -339,9 +395,10 @@
       return;
     }
     setState('');
+    document.getElementById('storage-card').classList.remove('hidden');
     document.getElementById('clinics-card').classList.remove('hidden');
     document.getElementById('feedback-card').classList.remove('hidden');
-    await loadFeedback();
+    await Promise.all([loadStorage(), loadFeedback()]);
   })();
   </script>
 </body>

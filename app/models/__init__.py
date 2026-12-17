@@ -54,6 +54,7 @@ from app.models.appointment import (  # noqa: F401
 
 # ── 7. Medical record (FK → appointments, patients, doctors) ──────────────────
 from app.models.medical_record import MedicalRecord  # noqa: F401
+from app.models.medical_record_file import MedicalRecordFile  # noqa: F401
 
 # ── 8. Audit log (FK → users, clinics — append-only) ─────────────────────────
 from app.models.audit_log import AuditLog, EventType  # noqa: F401
@@ -93,7 +94,7 @@ __all__ = [
     "Base", "SystemBase", "TenantBase", "TimestampMixin",
     # Models
     "Clinic", "User", "Doctor", "Patient", "Location",
-    "Appointment", "AppointmentNote", "MedicalRecord", "AuditLog", "Notification",
+    "Appointment", "AppointmentNote", "MedicalRecord", "MedicalRecordFile", "AuditLog", "Notification",
     "RefreshToken", "PasswordResetToken", "RescheduleRequest", "EmailVerification",
     "FeedbackReport", "FeedbackKind", "FeedbackStatus",
     # Enums / constants
