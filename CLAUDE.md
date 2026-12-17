@@ -264,6 +264,8 @@ Mobile-first con CSS custom properties para breakpoints. Nunca estilos inline en
 }
 ```
 
+**Excepción aprobada — color por doctor (`--ev`)**: el color de cada doctor sale de los datos, así que el JS lo pasa como variable CSS en línea (`style="--ev:#…"`) y nada más. Solo en las tarjetas de cita del calendario (`.fc-cal-event`, desde `eventContent`) y en los chips del filtro por doctor (`.doc-filter-pill`, desde `_renderCalDoctorFilter`). Todo el estilo (fondo pastel, texto, franja) vive en el CSS que lee `var(--ev)`. No usar esta excepción para otras propiedades ni otros componentes.
+
 ### Validación de formularios
 
 Validar antes de hacer el fetch. Mostrar errores campo por campo, no solo un mensaje genérico.
@@ -526,7 +528,7 @@ async def get_patient(...):
 - [ ] Formularios validados antes de enviar.
 - [ ] Feedback de carga y resultado visible para el usuario.
 - [ ] Modales cierran con overlay, ESC, y botón explícito.
-- [ ] Sin estilos inline en JS (excepto animaciones dinámicas).
+- [ ] Sin estilos inline en JS (excepto animaciones dinámicas y la variable `--ev` del color por doctor en el calendario).
 - [ ] Sin `console.log` de datos sensibles (tokens, PII).
 
 ### 📅 Calendar Agent

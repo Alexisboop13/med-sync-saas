@@ -13,28 +13,42 @@
   <style>
     /* ── Reset & base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Sistema de diseño (tema claro, igual que la página de inicio):
+       un solo acento (--blue), grises neutros, tarjetas blancas con borde fino.
+       Rojo/verde/ámbar solo para estados y acciones peligrosas. */
     :root {
-      --blue:       #5bb3d9;
-      --blue-dark:  #7dc9ea;
-      --blue-mid:   #4da8d0;
-      --blue-light: #16242c;
-      --gray-50:    #0a0a0a;
-      --gray-100:   #171717;
-      --gray-200:   #2a2a2a;
-      --gray-400:   #7a7a7a;
-      --gray-600:   #a3a3a3;
-      --gray-800:   #f2f2f2;
-      --red:        #e5696e;
-      --green:      #3fb96a;
-      --orange:     #f5a623;
+      --blue:       #1a7db0;
+      --blue-dark:  #0f5a80;
+      --blue-mid:   #156a96;
+      --blue-light: #e8f3f9;
+      --gray-50:    #f7f8fa;
+      --gray-100:   #f1f3f6;
+      --gray-200:   #e2e6eb;
+      --gray-400:   #8a929d;
+      --gray-600:   #5b6470;
+      --gray-800:   #111418;
+      --red:        #c9372c;
+      --green:      #1f8f4e;
+      --orange:     #c26a06;
       --wine:       #7a2036;
-      --amber:      #e0c454;
-      --teal:       #5fc9c0;
-      --white:      #141414;
+      --amber:      #a86b00;
+      --teal:       #0f7f86;
+      --white:      #ffffff;
       --radius:     12px;
-      --shadow:     0 2px 16px rgba(0,0,0,.45), 0 1px 4px rgba(0,0,0,.3);
-      --shadow-md:  0 4px 24px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35);
+      --shadow:     0 1px 2px rgba(17,20,24,.04), 0 8px 24px rgba(17,20,24,.06);
+      --shadow-md:  0 2px 4px rgba(17,20,24,.05), 0 12px 32px rgba(17,20,24,.10);
       --transition: .18s ease;
+      /* Espacios (escala 4/8) */
+      --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+      --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
+      /* Tamaños de letra */
+      --fs-title: 1.5rem;    /* título de pantalla (1.25rem en celular) */
+      --fs-card:  1.0625rem; /* título de tarjeta */
+      --fs-body:  .9375rem;  /* texto */
+      --fs-small: .8125rem;  /* texto pequeño */
+      /* Barra de navegación inferior (celular) */
+      --bottom-nav-h: 64px;
+      color-scheme: light;
     }
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -415,36 +429,8 @@
     .sidebar-footer .tab-btn:hover { color: var(--blue); background: var(--blue-light); }
     .sidebar-footer .tab-btn.active { background: var(--blue); color: #fff; }
 
-    /* ── Sidebar responsive: en mobile se convierte en una barra inferior
-       fija (ícono + texto corto) en vez de rail lateral — no le quita
-       espacio al contenido porque pasa a position:fixed. ── */
-    @media (max-width: 768px) {
-      .sidebar {
-        position: fixed; left: 0; right: 0; bottom: 0; top: auto;
-        width: 100%; height: auto;
-        flex-direction: row;
-        border-right: none; border-top: 1px solid var(--gray-200);
-        box-shadow: 0 -2px 10px rgba(0,0,0,.06);
-        z-index: 150;
-        padding-bottom: env(safe-area-inset-bottom, 0);
-      }
-      .sidebar-brand { display: none; }
-      .tab-nav { flex-direction: row; flex: 1; padding: 0; gap: 0; overflow: visible; }
-      .tab-btn {
-        flex-direction: column; flex: 1; width: auto;
-        justify-content: center; align-items: center;
-        gap: .2rem; padding: .45rem .2rem; border-radius: 0;
-        min-height: 54px;
-      }
-      .tab-label { display: block; font-size: .62rem; white-space: nowrap; }
-      #tab-btn-doctores { display: none !important; }
-      .sidebar-footer { flex-shrink: 0; width: auto; padding: 0; border-top: none; }
-      .sidebar-footer .tab-btn { padding: .45rem .7rem; }
-      .navbar { padding: 0 1rem; }
-      .container { padding: 1.25rem 1rem 4.5rem; }
-      .fab { bottom: calc(54px + 24px + env(safe-area-inset-bottom, 0)); }
-      .toast-container { bottom: calc(54px + 12px + env(safe-area-inset-bottom, 0)); }
-    }
+    /* La barra inferior del celular y el menú "Más" están en el bloque
+       "Base y estructura", al final de esta hoja. */
 
     /* ── Tamaños táctiles mínimos en mobile (44px) e inputs a 16px para que
        iOS no haga zoom automático al enfocar un campo. ── */
@@ -1079,26 +1065,6 @@
     .fab.visible { display: flex; }
 
     /* ── Reportar falla o idea ── */
-    .fb-trigger {
-      position: fixed;
-      left: 20px;
-      bottom: 20px;
-      z-index: 140;
-      display: inline-flex;
-      align-items: center;
-      gap: .4rem;
-      padding: .5rem .85rem;
-      border-radius: 999px;
-      border: 1px solid var(--gray-200);
-      background: var(--white);
-      color: var(--gray-800);
-      font-size: .8rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(0,0,0,.12);
-      opacity: .92;
-    }
-    .fb-trigger:hover { opacity: 1; border-color: var(--blue); color: var(--blue); }
     .fb-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
     .fb-tabs button { flex: 1; }
     .fb-kind { display: flex; gap: .5rem; }
@@ -1118,10 +1084,6 @@
     .fb-item { border: 1px solid var(--gray-200); border-radius: 8px; padding: .65rem .75rem; }
     .fb-item-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .78rem; color: var(--gray-400); margin-bottom: .3rem; }
     .fb-item-body { white-space: pre-wrap; word-break: break-word; font-size: .88rem; }
-    @media (max-width: 767px) {
-      .fb-trigger { left: 12px; bottom: calc(54px + 16px + env(safe-area-inset-bottom, 0)); padding: .55rem; }
-      .fb-trigger .fb-trigger-label { display: none; }
-    }
 
     /* ── Analytics / Dashboard ── */
     .kpi-grid {
@@ -1917,6 +1879,584 @@
       .lp-footer-inner { max-width: 1200px; flex-direction: row; justify-content: space-between; align-items: center; }
     }
 
+    /* ══════════════════════ BASE Y ESTRUCTURA DE LA APP ══════════════════════
+       Va al final para ganar en la cascada. Breakpoints únicos: 640 y 1024.
+       Celular (<640): barra inferior + menú "Más" (popover).
+       Tablet y compu (≥640): barra lateral blanca. */
+    #dashboard-page { background: var(--gray-50); color: var(--gray-800); min-height: 100vh; font-size: var(--fs-body); }
+
+    /* ── Barra lateral ── */
+    .sidebar { width: 240px; background: var(--white); border-right: 1px solid var(--gray-200); box-shadow: none; }
+    .sidebar-brand { color: var(--gray-800); font-size: 1.125rem; font-weight: 750; padding: var(--sp-6) var(--sp-6) var(--sp-4); }
+    .sidebar-brand svg { color: var(--blue); }
+    .tab-nav { gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); }
+    .tab-btn {
+      min-height: 44px; padding: 0 var(--sp-3); gap: var(--sp-3);
+      border-radius: 10px; font-size: var(--fs-body); font-weight: 600; color: var(--gray-600);
+    }
+    .tab-btn:hover { background: var(--gray-100); color: var(--gray-800); }
+    .tab-btn.active, .sidebar-footer .tab-btn.active { background: var(--blue-light); color: var(--blue-dark); }
+    .tab-btn.active svg { color: var(--blue); }
+    .nav-more-btn, .nav-more-title { display: none; }
+
+    /* Pie de la barra lateral = contenido del menú "Más". En compu se ve siempre:
+       se anulan los estilos de popover del navegador. */
+    #nav-more {
+      position: static; inset: auto; margin: 0; width: auto; height: auto; max-height: none;
+      overflow: visible; background: transparent; color: inherit;
+      display: flex; flex-direction: column; gap: var(--sp-1);
+      border: 0; border-top: 1px solid var(--gray-200);
+      padding: var(--sp-3) var(--sp-3) var(--sp-4);
+    }
+    .sidebar-footer .tab-btn { color: var(--gray-600); }
+    .sidebar-footer .tab-btn:hover { background: var(--gray-100); color: var(--gray-800); }
+    .nav-action {
+      display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 44px;
+      padding: 0 var(--sp-3); border: 0; border-radius: 10px; background: none; cursor: pointer;
+      font: inherit; font-size: var(--fs-body); font-weight: 600; color: var(--gray-600); text-align: left;
+    }
+    .nav-action:hover { background: var(--gray-100); color: var(--gray-800); }
+    .nav-action svg { flex-shrink: 0; }
+    #nav-more .navbar-user {
+      display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2);
+      margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-3) 0; border-top: 1px solid var(--gray-200);
+      font-size: var(--fs-small); color: var(--gray-600);
+    }
+    #navbar-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-logout {
+      min-height: 40px; border: 1px solid var(--gray-200); border-radius: 10px; background: var(--white);
+      color: var(--gray-800); font-size: var(--fs-small); font-weight: 600; font-family: inherit;
+    }
+    .btn-logout:hover { background: var(--gray-100); color: var(--red); border-color: var(--red); }
+
+    /* ── Contenido y título de pantalla ── */
+    .dashboard-main { background: var(--gray-50); }
+    .container { padding: var(--sp-8); max-width: calc(1200px + 2 * var(--sp-8)); margin: 0 auto; }
+    .page-title {
+      display: flex; align-items: center; margin: 0 0 var(--sp-6);
+      font-size: var(--fs-title); font-weight: 750; letter-spacing: -.02em; line-height: 1.2; color: var(--gray-800);
+    }
+    .page-title-text { display: none; }
+    .container:has(#tab-citas.active)         .page-title-text[data-for="tab-citas"],
+    .container:has(#tab-pacientes.active)     .page-title-text[data-for="tab-pacientes"],
+    .container:has(#tab-expedientes.active)   .page-title-text[data-for="tab-expedientes"],
+    .container:has(#tab-doctores.active)      .page-title-text[data-for="tab-doctores"],
+    .container:has(#tab-configuracion.active) .page-title-text[data-for="tab-configuracion"] { display: inline; }
+
+    /* ── Botón flotante (nuevo paciente / cita / doctor / expediente) ── */
+    .fab { right: var(--sp-6); bottom: var(--sp-6); box-shadow: 0 6px 20px rgba(26,125,176,.35); }
+
+    /* ── Aviso flotante (toast) en tema claro ── */
+    .toast { background: var(--gray-800); color: #fff; box-shadow: var(--shadow-md); }
+
+    /* ── Tablet: barra lateral más angosta ── */
+    @media (min-width: 640px) and (max-width: 1023.98px) {
+      .sidebar { width: 208px; }
+      .container { padding: var(--sp-6); }
+    }
+
+    /* ── Celular: barra inferior + menú "Más" ── */
+    @media (max-width: 639.98px) {
+      .sidebar {
+        position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 150;
+        width: 100%; height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        flex-direction: row; overflow: visible;
+        border-right: 0; border-top: 1px solid var(--gray-200);
+      }
+      .sidebar-brand { display: none; }
+      .tab-nav { flex-direction: row; flex: 1; gap: 0; padding: 0 var(--sp-1); overflow: visible; }
+      .tab-nav .tab-btn, .nav-more-btn {
+        flex: 1 1 0; min-width: 0; height: 100%; min-height: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        padding: 0 2px; border: 0; border-radius: 0; background: none;
+        font: inherit; font-size: 11px; font-weight: 600; color: var(--gray-600); cursor: pointer;
+      }
+      .tab-nav .tab-btn:hover, .nav-more-btn:hover { background: none; color: var(--gray-800); }
+      .tab-nav .tab-btn.active { background: none; color: var(--blue); }
+      .tab-nav .tab-label, .nav-more-btn .tab-label { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      /* "Más" se marca como activo si la pantalla actual está dentro del menú.
+         (Reglas separadas: un selector que el navegador no entiende anula toda la regla.) */
+      .sidebar:has(#nav-more .tab-btn.active) .nav-more-btn { color: var(--blue); }
+      .sidebar.more-open .nav-more-btn { color: var(--blue); }
+
+      /* Menú "Más": hoja que sube desde abajo, por encima de todo.
+         Con popover nativo usa :popover-open; sin él (iOS < 17, Chrome < 114),
+         el respaldo en JS pone la clase .is-open. */
+      #nav-more { display: none; }
+      #nav-more:popover-open {
+        display: flex; position: fixed; inset: auto 0 0 0; width: 100%; max-height: 80vh; overflow-y: auto;
+        background: var(--white); border: 0; border-radius: 16px 16px 0 0;
+        padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 32px rgba(17,20,24,.16);
+      }
+      #nav-more::backdrop { background: rgba(17,20,24,.35); }
+      #nav-more.is-open {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 1;
+        width: 100%; max-height: 80vh; overflow-y: auto; margin: 0;
+        background: var(--white); border: 0; border-radius: 16px 16px 0 0;
+        padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 32px rgba(17,20,24,.16);
+      }
+      .sidebar.more-open { z-index: 1000; }
+      .sidebar.more-open::before {   /* fondo oscuro del respaldo: tocarlo cierra el menú */
+        content: ''; position: fixed; inset: 0; z-index: 0; background: rgba(17,20,24,.35);
+      }
+      .nav-more-title {
+        display: block; margin: 0 0 var(--sp-2); padding: 0 var(--sp-3);
+        font-size: var(--fs-small); font-weight: 700; color: var(--gray-400); text-transform: none;
+      }
+      #nav-more .tab-btn, #nav-more .nav-action { min-height: 52px; font-size: 1rem; }
+      #nav-more .btn-logout { min-height: 48px; font-size: var(--fs-body); }
+
+      /* Contenido: márgenes de 16 px y espacio abajo para la barra y el botón flotante */
+      .container {
+        padding: var(--sp-4) var(--sp-4) calc(var(--bottom-nav-h) + 56px + var(--sp-8) + env(safe-area-inset-bottom, 0px));
+      }
+      .page-title { font-size: 1.25rem; margin-bottom: var(--sp-4); }
+
+      /* El botón flotante queda arriba de la barra inferior, sin taparla */
+      .fab { right: var(--sp-4); bottom: calc(var(--bottom-nav-h) + var(--sp-4) + env(safe-area-inset-bottom, 0px)); }
+      .toast-container { bottom: calc(var(--bottom-nav-h) + 56px + var(--sp-6) + env(safe-area-inset-bottom, 0px)); }
+    }
+
+    /* ══════════════════════════ PASO 2: INICIO ══════════════════════════
+       Tarjetas blancas siempre; la urgencia se marca con una franja a la
+       izquierda y una etiqueta pequeña, no pintando toda la tarjeta. */
+    .inicio-greeting-row { margin-bottom: var(--sp-6); gap: var(--sp-4); align-items: flex-end; }
+    .inicio-greeting { font-size: var(--fs-title); font-weight: 750; line-height: 1.2; }
+    .inicio-greeting-date { font-size: var(--fs-body); margin-top: var(--sp-1); }
+
+    .inicio-metrics-grid { gap: var(--sp-4); margin-bottom: var(--sp-6); }
+    .inicio-metric-card { border-radius: 12px; box-shadow: none; padding: var(--sp-4) var(--sp-6); }
+    .inicio-metric-label {
+      font-size: var(--fs-small); font-weight: 600; color: var(--gray-600);
+      text-transform: none; letter-spacing: 0; margin-bottom: var(--sp-1);
+    }
+    .inicio-metric-value { font-size: 1.75rem; font-weight: 750; letter-spacing: -.02em; }
+
+    /* Filtros: un solo acento para el activo */
+    .sf-row { gap: var(--sp-2); margin-bottom: var(--sp-4); }
+    .sf-chip {
+      min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--gray-200);
+      box-shadow: none; font-size: var(--fs-small); color: var(--gray-600);
+    }
+    .sf-chip:hover { border-color: var(--gray-400); color: var(--gray-800); }
+    .sf-chip.active, .sf-chip.sf-pending.active, .sf-chip.sf-completed.active, .sf-chip.sf-canceled.active {
+      background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); box-shadow: none;
+    }
+    .sf-count { background: var(--gray-100); color: var(--gray-600); }
+    .sf-chip.active .sf-count { background: var(--white); color: var(--blue-dark); }
+
+    /* Próxima hora */
+    .notif-section { background: var(--white); border: 1px solid var(--gray-200); border-radius: 12px; margin-bottom: var(--sp-4); }
+    .notif-header {
+      background: none; border-bottom: 1px solid var(--gray-100); padding: var(--sp-3) var(--sp-4);
+      font-size: var(--fs-small); font-weight: 700; color: var(--gray-800); text-transform: none; letter-spacing: 0;
+    }
+    .notif-header svg { color: var(--blue); }
+    .notif-list { padding: var(--sp-2); gap: var(--sp-1); }
+    .notif-item, .notif-item--green, .notif-item--yellow, .notif-item--orange, .notif-item--red {
+      background: var(--white); border-left: 3px solid var(--blue); border-radius: 8px;
+      padding: var(--sp-2) var(--sp-3); gap: var(--sp-3); font-size: var(--fs-small);
+    }
+    .notif-item:hover { background: var(--gray-50); }
+    .notif-item--green  { border-left-color: var(--green); }
+    .notif-item--yellow { border-left-color: #d29a00; }
+    .notif-item--orange { border-left-color: var(--orange); }
+    .notif-item--red    { border-left-color: var(--red); }
+    .notif-time { color: var(--gray-800); font-size: var(--fs-small); min-width: 64px; }
+    .notif-item--red .notif-time    { color: var(--red); }
+    .notif-item--orange .notif-time { color: var(--orange); }
+    .notif-text { color: var(--gray-600); }
+    .notif-text strong { color: var(--gray-800); }
+    .notif-btn {
+      min-height: 32px; padding: 0 var(--sp-3); border: 1px solid var(--gray-200); border-radius: 8px;
+      color: var(--gray-800); background: var(--white); font-size: var(--fs-small);
+    }
+    .notif-btn:hover { background: var(--white); border-color: var(--blue); color: var(--blue); }
+
+    /* Tarjetas de cita */
+    .inicio-list, .inicio-day-items { gap: var(--sp-2); }
+    .iac {
+      gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: 12px;
+      background: var(--white); border: 1px solid var(--gray-200); box-shadow: none;
+    }
+    .iac:hover { border-color: #cdd3da; box-shadow: none; }
+    .iac.is-terminal { opacity: 1; background: var(--white); }
+    .iac.is-terminal .iac-patient, .iac.is-terminal .iac-time { color: var(--gray-600); }
+    .iac.is-overdue, .iac.is-urgent-red, .iac.is-urgent-orange, .iac.is-urgent-amber, .iac.is-urgent-teal {
+      background: var(--white); border-color: var(--gray-200);
+    }
+    .iac.is-overdue, .iac.is-urgent-red { box-shadow: inset 3px 0 0 var(--red); }
+    .iac.is-urgent-orange { box-shadow: inset 3px 0 0 var(--orange); }
+    .iac.is-urgent-amber  { box-shadow: inset 3px 0 0 #d29a00; }
+    .iac.is-urgent-teal   { box-shadow: inset 3px 0 0 var(--teal); }
+    .iac-badge { font-size: 11px; padding: 1px 7px; margin-right: 6px; }
+    .iac-badge--overdue, .iac-badge--red { background: #fdecea; color: #b42318; }
+    .iac-badge--orange { background: #fff1e0; color: #9a4a00; }
+    .iac-badge--amber  { background: #fdf5d8; color: #6f5200; }
+    .iac-badge--teal   { background: #e3f2f2; color: #0b6469; }
+    .iac-time {
+      min-width: 64px; text-align: left; font-size: var(--fs-small); font-weight: 700;
+      color: var(--gray-800); font-variant-numeric: tabular-nums;
+    }
+    .iac-patient { font-size: var(--fs-body); font-weight: 650; }
+    .iac-doctor  { font-size: var(--fs-small); margin-top: 2px; }
+    .iac-actions { gap: var(--sp-2); }
+    .btn-iac {
+      min-height: 32px; padding: 0 var(--sp-3); border-radius: 8px; font-size: var(--fs-small); font-weight: 600;
+      border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-800);
+    }
+    .btn-iac-complete { color: var(--blue-dark); border-color: var(--blue); background: var(--white); }
+    .btn-iac-complete:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-iac-cancel { color: var(--gray-600); background: var(--white); }
+    .btn-iac-cancel:hover { background: #fdecea; border-color: var(--red); color: var(--red); }
+    .btn-iac-note { background: var(--white); color: var(--gray-800); }
+    .btn-iac-note:hover { background: var(--gray-100); }
+    .btn-iac-more { min-width: 32px; padding: 0; background: var(--white); color: var(--gray-600); }
+    .btn-iac-more:hover { background: var(--gray-100); }
+
+    @media (max-width: 639.98px) {
+      .inicio-greeting-row { flex-direction: column; align-items: stretch; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+      .inicio-greeting { font-size: 1.25rem; }
+      .inicio-greeting-row .btn-primary { justify-content: center; min-height: 48px; font-size: 1rem; }
+
+      /* Métricas: 2 arriba y "Próxima cita" a lo ancho — ocupan ~150 px en vez de media pantalla */
+      .inicio-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-4); }
+      .inicio-metric-card { padding: var(--sp-3) var(--sp-4); }
+      .inicio-metric-card:last-child {
+        grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3);
+      }
+      .inicio-metric-card:last-child .inicio-metric-label { margin: 0; }
+      .inicio-metric-value { font-size: 1.375rem; }
+
+      /* Filtros en un renglón que se desliza */
+      .sf-row {
+        flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+        margin: 0 calc(-1 * var(--sp-4)) var(--sp-4); padding: 0 var(--sp-4) 2px;
+      }
+      .sf-row::-webkit-scrollbar { display: none; }
+      .sf-chip { flex-shrink: 0; }
+      #inicio-date-label { display: none; }   /* la fecha ya está en el saludo */
+
+      .notif-item { flex-wrap: wrap; }
+      .notif-text { flex: 1 1 60%; }
+
+      /* Tarjeta de cita: hora + paciente arriba, botones grandes abajo */
+      .iac {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
+        column-gap: var(--sp-3); row-gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+      }
+      .iac > div[style*="border-radius:50%"] { display: none !important; }   /* avatar del doctor (trae display en línea) */
+      .iac-time { min-width: 0; padding-top: 2px; }
+      .iac-patient { white-space: normal; }
+      .iac-status { display: none; }
+      .iac-actions { grid-column: 1 / -1; width: auto; justify-content: stretch; }
+      .iac-actions > .btn-iac { flex: 1 1 0; min-height: 44px; font-size: var(--fs-body); }
+      .iac-more .btn-iac-more { min-height: 44px; min-width: 44px; }
+    }
+
+    /* ══════════════════════════ PASO 3: AGENDA ══════════════════════════ */
+    #appointments-view { background: none; padding: 0; border-radius: 0; }
+    #appointments-view .card {
+      background: var(--white); backdrop-filter: none; -webkit-backdrop-filter: none;
+      border: 1px solid var(--gray-200); border-radius: 16px; box-shadow: none;
+    }
+    #calendar-container { padding: var(--sp-4) var(--sp-6) var(--sp-6); }
+
+    /* Barra: renglón principal + renglón de vistas */
+    .cal-toolbar {
+      display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: var(--sp-3);
+      padding: var(--sp-4) var(--sp-6); background: var(--white);
+      backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--gray-200);
+    }
+    .cal-toolbar-main { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+    .cal-toolbar-sub  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+    .cal-toolbar-right { margin-left: auto; gap: var(--sp-2); }
+    .cal-nav-group { gap: var(--sp-1); }
+    .cal-nav-btn {
+      width: 36px; height: 36px; background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 10px; color: var(--gray-800); box-shadow: none;
+    }
+    .cal-nav-btn:hover { background: var(--gray-100); color: var(--gray-800); border-color: var(--gray-200); transform: none; box-shadow: none; }
+    .cal-nav-today { width: auto; padding: 0 var(--sp-3); font-size: var(--fs-small); font-weight: 600; }
+    #cal-title {
+      font-size: var(--fs-card); font-weight: 700; color: var(--gray-800); letter-spacing: -.01em;
+      padding: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    }
+    #cvb-refresh {
+      width: 36px; height: 36px; padding: 0; justify-content: center;
+      border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-600); box-shadow: none;
+    }
+    #cvb-refresh:hover { background: var(--gray-100); color: var(--gray-800); }
+    .cal-new-btn { min-height: 36px; box-shadow: none; }
+    .cal-views { display: inline-flex; gap: 2px; padding: 3px; background: var(--gray-100); border-radius: 10px; flex-shrink: 0; }
+    .cal-view-btn {
+      min-height: 32px; padding: 0 var(--sp-3); border: 0; border-radius: 8px; background: transparent;
+      box-shadow: none; font-size: var(--fs-small); font-weight: 600; color: var(--gray-600); justify-content: center;
+    }
+    .cal-view-btn:hover { background: rgba(255,255,255,.7); color: var(--gray-800); border-color: transparent; transform: none; }
+    .cal-view-btn.active {
+      background: var(--white); color: var(--gray-800);
+      box-shadow: 0 1px 2px rgba(17,20,24,.08), 0 0 0 1px var(--gray-200);
+    }
+    .doc-legend { flex: 1 1 auto; padding: 0; gap: var(--sp-2); scrollbar-width: none; }
+    .doc-legend::-webkit-scrollbar { display: none; }
+    .doc-filter-pill { min-height: 32px; padding: 2px 10px 2px 3px; background: var(--white); font-size: var(--fs-small); }
+
+    /* Calendario */
+    .fc {
+      --fc-today-bg-color: rgba(26,125,176,.05);
+      --fc-neutral-bg-color: var(--gray-50);
+      --fc-now-indicator-color: var(--red);
+    }
+    .fc .fc-col-header-cell { background: var(--white); }
+    .fc .fc-col-header-cell-cushion { color: var(--gray-600); font-size: var(--fs-small); font-weight: 600; padding: var(--sp-2) var(--sp-1); }
+    .fc .fc-day-today .fc-col-header-cell-cushion { color: var(--blue-dark); }
+    .fc .fc-timegrid-slot { height: 2.75rem; }          /* 44 px por media hora: caben nombre y hora */
+    .fc .fc-timegrid-slot-label { font-size: 12px; color: var(--gray-400); }
+    .fc .fc-timegrid-now-indicator-line { border-width: 2px 0 0; }
+    .fc-daygrid-event, .fc-timegrid-event { border-radius: 8px !important; box-shadow: none; }
+    .fc .fc-event:hover { filter: brightness(1.06); box-shadow: none !important; }
+    .fc-timegrid-event .fc-event-main { overflow: hidden; }   /* el texto nunca se sale del bloque */
+    .fc-cal-event { padding: 4px 6px; height: 100%; }
+    .fc-cal-event .ev-patient { font-size: 13px; font-weight: 650; }
+    .fc-cal-event .ev-time { font-size: 12px; font-weight: 600; }
+    /* Bloques muy angostos (semana en celular): sin avatar, hora en dos renglones */
+    @container (max-width: 70px) {
+      .fc-cal-event .ev-avatar { display: none; }
+      .fc-cal-event .ev-time { font-size: 10.5px; white-space: normal; line-height: 1.2; }
+    }
+    .fc .fc-daygrid-day:hover .fc-daygrid-day-frame { background: var(--gray-50); }
+    .cal-day-total { color: var(--gray-600); font-size: 11px; }
+
+    /* Panel del día (vista Mes) */
+    .cal-day-panel { background: var(--white); border-radius: 12px; }
+    .cdp-date { color: var(--gray-800); }
+    .cdp-count { color: var(--gray-600); }
+    .cdp-row:hover { background: var(--gray-100); }
+    .cdp-time { color: var(--gray-600); }
+
+    /* Lista */
+    .lf-btn { background: var(--white); border: 1px solid var(--gray-200); box-shadow: none; min-height: 32px; }
+    .lf-btn:hover { background: var(--white); border-color: var(--gray-400); color: var(--gray-800); }
+    .lf-btn.active { background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); box-shadow: none; }
+
+    /* Ventanas (títulos sin color de acento) */
+    .modal-overlay { background: rgba(17,20,24,.4); }
+    .modal-card { border-radius: 16px; box-shadow: 0 12px 48px rgba(17,20,24,.18); }
+    .modal-header h3 { color: var(--gray-800); font-size: var(--fs-card); }
+    #cal-create-modal .modal-close { background: none; color: var(--gray-600); }
+    #cal-create-modal .modal-close:hover { background: var(--gray-100); color: var(--gray-800); }
+
+    /* Detalle de cita: 1 acción principal, 2-3 secundarias, peligrosas discretas */
+    .detail-hero { padding: 0 0 var(--sp-4); margin-bottom: var(--sp-4); }
+    .detail-avatar { background: var(--blue-light); color: var(--blue-dark); }
+    .detail-grid { grid-template-columns: 112px 1fr; gap: var(--sp-2) var(--sp-4); font-size: var(--fs-body); }
+    .detail-panel { background: var(--gray-50); border-radius: 12px; }
+    .detail-panel h5 { text-transform: none; letter-spacing: 0; font-size: var(--fs-small); color: var(--gray-800); }
+    #appt-detail-modal .detail-actions { gap: var(--sp-2); padding-top: var(--sp-4); }
+    #appt-detail-modal .detail-actions .btn {
+      min-height: 40px; justify-content: center; box-shadow: none; font-size: var(--fs-small);
+      background: var(--white); border: 1px solid var(--gray-200); color: var(--gray-800);
+    }
+    #appt-detail-modal .detail-actions .btn:hover { background: var(--gray-100); }
+    #ad-btn-complete { order: 1; }
+    #appt-detail-modal .detail-actions #ad-btn-complete { background: var(--blue); border-color: var(--blue); color: #fff; }
+    #appt-detail-modal .detail-actions #ad-btn-complete:hover { background: var(--blue-mid); }
+    #ad-btn-whatsapp { order: 2; }
+    #ad-btn-whatsapp svg { color: #1fa855; }
+    #ad-btn-edit { order: 3; }
+    #ad-btn-confirm { order: 4; }
+    #ad-btn-cancel { order: 5; }
+    #ad-btn-no-show { order: 6; }
+    #appt-detail-modal .detail-actions #ad-btn-cancel { border-color: transparent; color: var(--red); }
+    #appt-detail-modal .detail-actions #ad-btn-cancel:hover { background: #fdecea; }
+    #appt-detail-modal .detail-actions #ad-btn-no-show { border-color: transparent !important; color: var(--gray-600) !important; }
+    .detail-actions-close { order: 7; }
+
+    /* Nueva cita */
+    .modal-form-grid .form-group { margin-bottom: var(--sp-4); }
+    #cal-create-modal .modal-actions { margin-top: var(--sp-2); }
+    #cal-appt-btn { box-shadow: none; }
+
+    @media (max-width: 639.98px) {
+      #appointments-view .card { border-radius: 12px; }
+      .cal-toolbar { padding: var(--sp-3); gap: var(--sp-3); }
+      .cal-toolbar-main { gap: var(--sp-2); }
+      #cal-title { font-size: var(--fs-body); white-space: nowrap; flex: 1 1 auto; }
+      .cal-toolbar-right .cal-new-btn { display: none; }   /* en celular "Nueva cita" es el botón flotante */
+      .cal-toolbar-sub { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+      .cal-views { display: flex; }
+      .cal-view-btn { flex: 1 1 0; min-height: 36px; padding: 0 var(--sp-2); }
+      #calendar-container { padding: 0; }
+      #calendar-container.cal-container-month { gap: 0; }
+      #calendar-container.cal-container-month #calendar,
+      #calendar-container.cal-container-month .fc-view-harness { min-height: 0; flex: 0 0 auto; }   /* sin hueco entre el mes y la lista del día */
+      #calendar-container.cal-container-month .cal-day-panel { border-width: 1px 0 0; border-radius: 0; max-height: none; }
+
+      /* Semana: encabezados en dos renglones ("lun" / "14/12") y bloques compactos */
+      .fc .fc-col-header-cell-cushion { white-space: normal; line-height: 1.2; font-size: 11px; padding: 6px 1px; }
+      .fc-cal-event { padding: 3px 4px; }
+
+      /* Mes: solo puntos (el total va en el panel de abajo) */
+      .cal-day-total { display: none; }
+      .fc .fc-daygrid-day-frame { min-height: 52px; }
+      .fc .fc-daygrid-day-number { width: 24px; height: 24px; margin: 4px auto 0; font-size: 12px; }
+      .cal-day-dots { justify-content: center; }
+
+      /* Ventanas de la agenda: pantalla completa, encabezado y botones fijos */
+      #appt-detail-modal, #cal-create-modal { padding: 0; align-items: stretch; }
+      #appt-detail-modal .modal-card, #cal-create-modal .modal-card {
+        max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0;
+      }
+      #appt-detail-modal .modal-header, #cal-create-modal .modal-header {
+        position: sticky; top: 0; z-index: 2; background: var(--white); padding: var(--sp-3) var(--sp-4);
+      }
+      #appt-detail-modal .modal-body, #cal-create-modal .modal-body { padding: var(--sp-4); }
+      .modal-close { min-width: 44px; min-height: 44px; }
+
+      .detail-grid { grid-template-columns: 1fr; gap: 0; }
+      .detail-grid-label { font-size: var(--fs-small); margin-top: var(--sp-3); }
+      .detail-grid-label:first-child { margin-top: 0; }
+      #appt-detail-modal .detail-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #appt-detail-modal .detail-actions .btn { min-height: 48px; font-size: var(--fs-body); }
+      #ad-btn-complete, #ad-btn-confirm { grid-column: 1 / -1; }
+      #appt-detail-modal .detail-actions .detail-actions-close { display: none; }   /* se cierra con la ✕ */
+
+      #cal-create-modal .form-row { grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+      #cal-create-modal .modal-actions {
+        position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2);
+        margin: var(--sp-2) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-4));
+        padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+        background: var(--white); border-top: 1px solid var(--gray-200);
+      }
+      #cal-create-modal .modal-actions .btn { justify-content: center; min-height: 48px; }
+      #cal-appt-btn { order: 2; }
+    }
+
+    /* ══════════════════════ AJUSTE: CALENDARIO LIGERO ══════════════════════
+       Citas como tarjetas pastel del color de su doctor (--ev lo pone
+       eventContent), cuadrícula fina con más aire, hoy en píldora oscura y
+       la hora actual en una píldora roja. */
+    .fc {
+      --fc-border-color: #edf0f3;
+      --fc-page-bg-color: #fff;
+      --fc-today-bg-color: transparent;
+    }
+    .fc .fc-timegrid-slot { height: 3rem; }                       /* 96 px por hora */
+    .fc td, .fc th { border-color: var(--fc-border-color) !important; }   /* gana a la regla vieja con !important */
+    .fc td.fc-timegrid-slot-minor { border-top-color: transparent !important; } /* solo la línea de cada hora */
+    .fc th.fc-col-header-cell, .fc th.fc-timegrid-axis { border-color: transparent !important; border-bottom-color: var(--fc-border-color) !important; }
+    .fc .fc-timegrid-axis, .fc .fc-col-header .fc-timegrid-axis { background: #fff; }
+    .fc .fc-timegrid-slot-label { vertical-align: top; }
+    .fc .fc-timegrid-slot-label-cushion { font-size: 11px; font-weight: 500; color: var(--gray-400); padding: 4px 8px 0 4px; }
+    .fc-theme-standard .fc-scrollgrid { border-color: transparent; }
+
+    /* Encabezado: día de la semana arriba y número abajo; hoy en píldora oscura */
+    .fc .fc-col-header-cell { background: #fff; border-color: transparent; border-bottom: 1px solid var(--fc-border-color); }
+    .fc .fc-timegrid .fc-col-header-cell-cushion,
+    .fc .fc-col-header-cell-cushion:has(.dh-num) {
+      display: inline-flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: var(--sp-2) 2px; white-space: nowrap; line-height: 1;
+    }
+    .dh-dow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-400); }
+    .dh-num {
+      display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px;
+      border-radius: 999px; font-size: 16px; font-weight: 700; color: var(--gray-800); font-variant-numeric: tabular-nums;
+    }
+    .fc .fc-day-today .dh-dow { color: var(--gray-800); }
+    .fc .fc-day-today .dh-num { background: var(--gray-800); color: #fff; }
+
+    /* Hora actual */
+    .fc .fc-timegrid-now-indicator-line { border-color: var(--red); border-width: 2px 0 0; }
+    /* que la píldora no se corte; solo la del eje queda encima y nunca bloquea clics */
+    .fc .fc-timegrid-now-indicator-container { overflow: visible; pointer-events: none; }
+    .fc .fc-timegrid-now-indicator-container:has(.fc-timegrid-now-indicator-arrow) { z-index: 6; }
+    .fc .fc-timegrid-now-indicator-arrow {
+      border: 0; margin-top: -10px; left: 0; z-index: 5; line-height: 1;
+    }
+    .now-pill {
+      display: inline-block; padding: 4px 6px; border-radius: 999px; background: var(--red); color: #fff;
+      font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff;
+    }
+
+    /* Citas: tarjeta pastel, nombre arriba y hora abajo */
+    .fc .fc-timegrid-event, .fc .fc-timegrid-event.fc-v-event {
+      background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important;
+    }
+    .fc .fc-timegrid-event .fc-event-main { padding: 1px 2px 1px 1px; }
+    .fc-timegrid-event .fc-cal-event {
+      height: 100%; padding: 6px 8px; border-radius: 10px;
+      background: #eef2f6;                                    /* respaldo sin color-mix */
+      background: color-mix(in srgb, var(--ev, #6b7280) 20%, #fff);
+      color: #1f2937;
+      color: color-mix(in srgb, var(--ev, #6b7280) 60%, #000);
+      box-shadow: inset 3px 0 0 var(--ev, #6b7280);
+      position: relative;
+    }
+    .fc .fc-timegrid-event:hover { filter: none; }
+    .fc-timegrid-event:hover .fc-cal-event { background: color-mix(in srgb, var(--ev, #6b7280) 28%, #fff); }
+    .fc-timegrid-event .fc-cal-event .ev-avatar { display: none; }
+    .fc-timegrid-event .fc-cal-event .ev-patient { font-size: 13px; font-weight: 700; color: inherit; line-height: 1.25; }
+    .fc-cal-event .ev-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; min-width: 0; }
+    .fc-timegrid-event .fc-cal-event .ev-time { font-size: 11.5px; font-weight: 500; opacity: .8; color: inherit; }
+    .ev-chip {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px;
+      background: rgba(255,255,255,.85); color: var(--green); font-size: 10.5px; font-weight: 700; line-height: 1;
+    }
+    .fc-event-canceled .fc-cal-event .ev-patient { text-decoration: line-through; }
+    /* Bloques angostos (varias citas a la misma hora): nombre más chico; muy angostos, sin nombre */
+    .ev-time-short { display: none; }
+    @container (max-width: 230px) {
+      .ev-chip-txt { display: none; }           /* sin espacio: solo la palomita */
+      .ev-chip { padding: 2px 3px; }
+    }
+    @container (max-width: 90px) {
+      .fc-timegrid-event .fc-cal-event .ev-patient { display: block; font-size: 11.5px; }
+      .ev-chip { position: absolute; right: 3px; bottom: 3px; padding: 2px; }
+    }
+    @container (max-width: 56px) {
+      .fc-timegrid-event .fc-cal-event .ev-patient { display: none; }
+      .fc-timegrid-event .fc-cal-event .ev-time { display: none; }
+      .fc-timegrid-event .fc-cal-event .ev-time-short { display: block; font-size: 10px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+    }
+    @container (max-width: 42px) {
+      .ev-time-short .ev-min { display: block; }   /* "10" arriba y ":00" abajo */
+    }
+
+    /* Filtro por doctor: chips "Todos" + cada doctor */
+    .doc-filter-pill {
+      min-height: 32px; padding: 0 12px 0 4px; gap: 6px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--gray-200); color: var(--gray-800); font-size: var(--fs-small); font-weight: 600;
+    }
+    .doc-filter-pill.dfp-all { padding: 0 14px; }
+    .doc-filter-pill.off { background: #fff; color: var(--gray-400); }
+    .doc-filter-pill.active {
+      background: color-mix(in srgb, var(--ev, #6b7280) 14%, #fff);
+      border-color: color-mix(in srgb, var(--ev, #6b7280) 45%, #fff);
+      color: color-mix(in srgb, var(--ev, #6b7280) 62%, #000);
+    }
+    .doc-filter-pill.dfp-all.active { background: var(--gray-800); border-color: var(--gray-800); color: #fff; }
+
+    @media (max-width: 639.98px) {
+      .fc .fc-timegrid .fc-col-header-cell-cushion,
+      .fc .fc-col-header-cell-cushion:has(.dh-num) { padding: 6px 0; font-size: inherit; }
+      .dh-dow { font-size: 10px; letter-spacing: .02em; }
+      .dh-num { min-width: 26px; height: 26px; font-size: 13px; padding: 0 4px; }
+      .fc-timegrid-event .fc-cal-event { padding: 4px 3px 4px 6px; border-radius: 8px; }
+      .fc-timeGridWeek-view .fc-cal-event .ev-time { font-size: 10px; letter-spacing: -.02em; }
+      .fc .fc-timegrid-slot-label-cushion { padding: 3px 4px 0 2px; }
+      .now-pill { font-size: 9px; padding: 3px 3px; letter-spacing: -.03em; box-shadow: none; }
+      .fc .fc-timegrid-now-indicator-arrow { left: 1px; margin-top: -8px; }
+      .doc-legend { margin: 0 calc(-1 * var(--sp-3)); padding: 0 var(--sp-3); }
+      /* Día en celular: una sola columna ancha, tarjetas con aire */
+      .fc-timeGridDay-view .fc-timegrid-event .fc-cal-event { padding: 5px 10px 5px 12px; }
+      .fc-timeGridDay-view .fc-cal-event .ev-patient { font-size: 14px; }
+      .fc-timeGridDay-view .fc-cal-event .ev-time { font-size: 12px; }
+    }
+
   </style>
 </head>
 <body>
@@ -2264,79 +2804,97 @@
 <!-- ═══════════════════════════ DASHBOARD PAGE ═══════════════════════ -->
 <div id="dashboard-page">
   <div class="dashboard-shell">
-    <!-- Sidebar: marca + navegación vertical -->
+    <!-- Navegación. Compu: barra lateral (secciones arriba; administración,
+         reportar y sesión abajo). Celular: barra inferior con las 4 secciones
+         diarias + "Más", que abre #nav-more como hoja inferior (popover HTML,
+         sin JS: se cierra al tocar fuera, con ESC o al elegir una opción). -->
     <aside class="sidebar">
       <a class="sidebar-brand" href="#">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/>
           <path d="M9 11.5a3 3 0 0 0 6 0"/>
         </svg>
-        <span class="sidebar-brand-text">DentalSync</span>
+        <span class="sidebar-brand-text">Med-Sync</span>
       </a>
 
-      <!-- ── Tab navigation ── -->
-      <nav class="tab-nav">
+      <!-- ── Secciones de uso diario ── -->
+      <nav class="tab-nav" aria-label="Secciones">
         <button class="tab-btn active" data-tab="tab-inicio" onclick="switchTab('tab-inicio')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><polyline points="9 22 9 12 15 12 15 22"/>
           </svg>
           <span class="tab-label">Inicio</span>
         </button>
         <button class="tab-btn" data-tab="tab-citas" onclick="switchTab('tab-citas')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
           </svg>
           <span class="tab-label">Agenda</span>
         </button>
         <button class="tab-btn" data-tab="tab-pacientes" onclick="switchTab('tab-pacientes')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
           </svg>
           <span class="tab-label">Pacientes</span>
         </button>
-        <button class="tab-btn" data-tab="tab-doctores" id="tab-btn-doctores" onclick="switchTab('tab-doctores')" style="display:none;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="tab-btn" data-tab="tab-expedientes" onclick="switchTab('tab-expedientes')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <span class="tab-label">Expedientes</span>
+        </button>
+        <!-- Solo en celular: abre el menú "Más" -->
+        <button type="button" class="nav-more-btn" popovertarget="nav-more" aria-label="Más opciones">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
+          <span class="tab-label">Más</span>
+        </button>
+      </nav>
+
+      <!-- ── Administración, reportar y sesión (compu: al pie de la barra; celular: menú "Más") ── -->
+      <div id="nav-more" class="sidebar-footer" popover>
+        <p class="nav-more-title">Más opciones</p>
+        <button class="tab-btn" data-tab="tab-doctores" id="tab-btn-doctores" onclick="switchTab('tab-doctores')" popovertarget="nav-more" popovertargetaction="hide" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
             <line x1="12" y1="11" x2="12" y2="15"/><line x1="10" y1="13" x2="14" y2="13"/>
           </svg>
           <span class="tab-label">Doctores</span>
         </button>
-        <button class="tab-btn" data-tab="tab-expedientes" onclick="switchTab('tab-expedientes')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-          </svg>
-          <span class="tab-label">Expedientes</span>
-        </button>
-      </nav>
-
-      <!-- Configuración: separada, hasta abajo — no es de uso diario -->
-      <div class="sidebar-footer">
-        <button class="tab-btn" data-tab="tab-configuracion" id="tab-btn-configuracion" onclick="switchTab('tab-configuracion')" style="display:none;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="tab-btn" data-tab="tab-configuracion" id="tab-btn-configuracion" onclick="switchTab('tab-configuracion')" popovertarget="nav-more" popovertargetaction="hide" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
           <span class="tab-label">Configuración</span>
         </button>
+        <!-- Reportar falla o idea (antes era un botón flotante) -->
+        <button id="fb-trigger" class="nav-action" type="button" onclick="openFeedbackModal()" popovertarget="nav-more" popovertargetaction="hide"
+                title="Reportar falla o idea">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span class="tab-label fb-trigger-label">Reportar falla o idea</span>
+        </button>
+        <div class="navbar-user">
+          <span id="navbar-email"></span>
+          <button class="btn-logout" onclick="logout()" popovertarget="nav-more" popovertargetaction="hide">Cerrar sesión</button>
+        </div>
       </div>
     </aside>
 
     <div class="dashboard-main">
-      <!-- Navbar (topbar delgada: solo usuario/logout) -->
-      <nav class="navbar">
-        <div class="navbar-user">
-          <span id="navbar-email"></span>
-          <button class="btn-logout" onclick="logout()">Cerrar sesión</button>
-        </div>
-      </nav>
-
       <!-- Main content -->
-      <div class="container">
-        <p class="section-title" id="page-kicker">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-          </svg>
-          Panel de control
-        </p>
+      <main class="container" id="main-content">
+        <!-- Título de la pantalla: el CSS muestra el que corresponde a la pestaña activa.
+             En Inicio el JS lo oculta (ahí va el saludo). -->
+        <h1 class="page-title" id="page-kicker">
+          <span class="page-title-text" data-for="tab-citas">Agenda</span>
+          <span class="page-title-text" data-for="tab-pacientes">Pacientes</span>
+          <span class="page-title-text" data-for="tab-expedientes">Expedientes</span>
+          <span class="page-title-text" data-for="tab-doctores">Doctores</span>
+          <span class="page-title-text" data-for="tab-configuracion">Configuración</span>
+        </h1>
 
     <!-- ═══ TAB: INICIO ═══ -->
     <div id="tab-inicio" class="tab-panel active">
@@ -2484,49 +3042,50 @@
       <div id="appointments-view">
         <div class="card">
 
-          <!-- ── Custom toolbar ── -->
+          <!-- ── Barra de la agenda: renglón 1 = navegación, fecha y acciones;
+               renglón 2 = vista (segmentado) y filtro de doctores ── -->
           <div class="cal-toolbar">
-            <!-- Nav: prev / hoy / next + título -->
-            <div class="cal-nav-group">
-              <button class="cal-nav-btn" onclick="calPrev()" title="Semana anterior" aria-label="Anterior">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-              </button>
-              <button class="cal-nav-btn cal-nav-today" onclick="calToday()">Hoy</button>
-              <button class="cal-nav-btn" onclick="calNext()" title="Siguiente semana" aria-label="Siguiente">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
+            <div class="cal-toolbar-main">
+              <div class="cal-nav-group">
+                <button class="cal-nav-btn" onclick="calPrev()" title="Semana anterior" aria-label="Anterior">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button class="cal-nav-btn cal-nav-today" onclick="calToday()">Hoy</button>
+                <button class="cal-nav-btn" onclick="calNext()" title="Siguiente semana" aria-label="Siguiente">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+              <span id="cal-title"></span>
+              <div class="cal-toolbar-right">
+                <button class="btn btn-outline btn-sm" id="cvb-refresh"
+                        onclick="if(!_listViewActive && calendar) calendar.refetchEvents(); else loadListView()"
+                        title="Recargar citas" aria-label="Recargar citas">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                  </svg>
+                </button>
+                <button class="btn btn-primary btn-sm cal-new-btn" onclick="openCalCreateModal(null)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                  </svg>
+                  Nueva cita
+                </button>
+              </div>
             </div>
-            <span id="cal-title" style="margin:0 .3rem;"></span>
-            <span class="cal-sep"></span>
-            <!-- View toggles -->
-            <button class="cal-view-btn active" id="cvb-week" onclick="calSetView('timeGridWeek')">Semana</button>
-            <button class="cal-view-btn" id="cvb-day"  onclick="calSetView('timeGridDay')">Día</button>
-            <button class="cal-view-btn" id="cvb-month" onclick="calSetView('dayGridMonth')">Mes</button>
-            <span class="cal-sep"></span>
-            <button class="cal-view-btn" id="cvb-list" onclick="calToggleListView()">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
-                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
-              </svg>
-              Lista
-            </button>
-            <div class="doc-legend" id="doc-color-legend" style="flex:1;"></div>
-
-            <!-- Right actions -->
-            <div class="cal-toolbar-right">
-              <button class="btn btn-outline btn-sm" id="cvb-refresh"
-                      onclick="if(!_listViewActive && calendar) calendar.refetchEvents(); else loadListView()"
-                      title="Recargar citas">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-                </svg>
-              </button>
-              <button class="btn btn-success btn-sm" onclick="openCalCreateModal(null)" style="font-weight:700;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                Nueva cita
-              </button>
+            <div class="cal-toolbar-sub">
+              <div class="cal-views" role="group" aria-label="Vista del calendario">
+                <button class="cal-view-btn active" id="cvb-week" onclick="calSetView('timeGridWeek')">Semana</button>
+                <button class="cal-view-btn" id="cvb-day"  onclick="calSetView('timeGridDay')">Día</button>
+                <button class="cal-view-btn" id="cvb-month" onclick="calSetView('dayGridMonth')">Mes</button>
+                <button class="cal-view-btn" id="cvb-list" onclick="calToggleListView()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                    <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                  </svg>
+                  Lista
+                </button>
+              </div>
+              <div class="doc-legend" id="doc-color-legend"></div>
             </div>
           </div>
 
@@ -3061,15 +3620,10 @@
 
     </div><!-- /tab-configuracion -->
 
-      </div><!-- /container -->
+      </main><!-- /container -->
     </div><!-- /dashboard-main -->
   </div><!-- /dashboard-shell -->
 
-  <!-- ═══ Reportar falla o idea (visible en todas las pantallas con sesión) ═══ -->
-  <button id="fb-trigger" class="fb-trigger" type="button" onclick="openFeedbackModal()"
-          title="Reportar falla o idea" aria-label="Reportar falla o idea">
-    <span aria-hidden="true">💬</span><span class="fb-trigger-label">Reportar falla o idea</span>
-  </button>
 </div><!-- /dashboard-page -->
 
 <!-- ═══ MODAL: Reportar falla o idea ═══ -->
@@ -3761,7 +4315,7 @@
           <textarea id="cal-appt-reason" rows="3" placeholder="Ej. Limpieza dental" required></textarea>
         </div>
         <div class="modal-actions">
-          <button type="submit" class="btn btn-success" id="cal-appt-btn">
+          <button type="submit" class="btn btn-primary" id="cal-appt-btn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
@@ -3923,11 +4477,16 @@
     if (!wrap) return;
     const doctors = Object.values(_doctorMap);
     if (!doctors.length) { wrap.innerHTML = ''; return; }
-    wrap.innerHTML = doctors.map(doc => {
+    const allOn = _hiddenDoctorIds.size === 0;
+    wrap.innerHTML = `<button type="button" class="doc-filter-pill dfp-all${allOn ? ' active' : ''}"
+                aria-pressed="${allOn}" onclick="showAllCalDoctors()">Todos</button>` +
+      doctors.map(doc => {
       const name = doc.title ? `${doc.title} ${doc.full_name}` : `Dr. ${doc.full_name || ''}`;
       const off  = _hiddenDoctorIds.has(doc.id);
-      return `<button type="button" class="doc-filter-pill${off ? ' off' : ''}"
+      const on   = !allOn && !off;
+      return `<button type="button" class="doc-filter-pill${off ? ' off' : ''}${on ? ' active' : ''}"
                 data-doctor-id="${doc.id}" onclick="toggleCalDoctorFilter('${doc.id}')"
+                aria-pressed="${on}" style="--ev:${getDoctorColor(doc.id)}"
                 title="Mostrar/ocultar citas de ${_escHtml(name)}">
           <span class="dfp-avatar">${_initialsAvatar(doc.full_name, 16)}</span>${_escHtml(name)}
         </button>`;
@@ -3936,11 +4495,25 @@
 
   let _calFilterRefetchTimer = null;
 
+  // Chips: con "Todos" activo, tocar un doctor deja solo a ese doctor; luego
+  // cada toque agrega o quita doctores. Si no queda ninguno, vuelve a "Todos".
+  function showAllCalDoctors() {
+    _hiddenDoctorIds.clear();
+    _refreshCalDoctorFilter();
+  }
+
   function toggleCalDoctorFilter(doctorId) {
-    if (_hiddenDoctorIds.has(doctorId)) _hiddenDoctorIds.delete(doctorId);
+    const ids = Object.keys(_doctorMap);
+    if (_hiddenDoctorIds.size === 0 && ids.length > 1) {
+      ids.forEach(id => { if (id !== doctorId) _hiddenDoctorIds.add(id); });
+    } else if (_hiddenDoctorIds.has(doctorId)) _hiddenDoctorIds.delete(doctorId);
     else _hiddenDoctorIds.add(doctorId);
-    const pill = document.querySelector(`.doc-filter-pill[data-doctor-id="${doctorId}"]`);
-    if (pill) pill.classList.toggle('off', _hiddenDoctorIds.has(doctorId));
+    if (_hiddenDoctorIds.size >= ids.length) _hiddenDoctorIds.clear();
+    _refreshCalDoctorFilter();
+  }
+
+  function _refreshCalDoctorFilter() {
+    _renderCalDoctorFilter();
     // Debounce: si el usuario despeja varios doctores casi al mismo tiempo,
     // FullCalendar puede pisarse entre refetches solapados. Colapsar en uno solo.
     clearTimeout(_calFilterRefetchTimer);
@@ -5472,6 +6045,34 @@
     }
   }
 
+  // ── Menú "Más" del celular: respaldo sin popover ───────────────────────
+  // El menú usa el atributo HTML `popover`. Los navegadores que no lo conocen
+  // (iOS < 17, Chrome < 114) lo ignorarían y el botón "Más" no haría nada; aquí
+  // se abre y cierra con la clase .is-open. Con soporte nativo no hace nada.
+  (function navMoreFallback() {
+    if (Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover')) return;
+    const menu = document.getElementById('nav-more');
+    const btn  = document.querySelector('.nav-more-btn');
+    const bar  = document.querySelector('.sidebar');
+    if (!menu || !btn || !bar) return;
+    menu.removeAttribute('popover');
+    document.querySelectorAll('[popovertarget]').forEach(el => {
+      el.removeAttribute('popovertarget');
+      el.removeAttribute('popovertargetaction');
+    });
+    const isOpen  = () => menu.classList.contains('is-open');
+    const setOpen = open => {
+      menu.classList.toggle('is-open', open);
+      bar.classList.toggle('more-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', e => { e.stopPropagation(); setOpen(!isOpen()); });
+    menu.addEventListener('click', e => { if (e.target.closest('button')) setOpen(false); });
+    document.addEventListener('click', e => { if (isOpen() && !menu.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
+  })();
+
   // ── Pages ─────────────────────────────────────────────────────────────
   function showDashboard() {
     document.getElementById('landing-page').style.display   = 'none';
@@ -6887,15 +7488,34 @@
         const avatar = !isMonth
           ? `<span class="ev-avatar">${_initialsAvatar(_doctorPlainName(a.doctor_id, a.doctor_name), 15)}</span>`
           : '';
+        const confirmed = !isMonth && a.patient_confirmed_at && (a.status || '').toLowerCase() === 'scheduled';
+        const chip = confirmed
+          ? `<span class="ev-chip" title="Confirmada por el paciente"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span class="ev-chip-txt">Confirmada</span></span>`
+          : '';
         return {
-          html: `<div class="fc-cal-event">
+          html: `<div class="fc-cal-event" style="--ev:${arg.backgroundColor || getDoctorColor(a.doctor_id)}">
             <div class="ev-row">
               ${avatar}
               <span class="ev-patient">${_escHtml(patientName(a))}</span>
             </div>
-            ${timeStr ? `<span class="ev-time">${timeStr}</span>` : ''}
+            ${timeStr || chip ? `<div class="ev-meta">${timeStr ? `<span class="ev-time">${timeStr}</span><span class="ev-time-short">${arg.event.start.getHours()}<span class="ev-min">:${String(arg.event.start.getMinutes()).padStart(2, '0')}</span></span>` : ''}${chip}</div>` : ''}
           </div>`
         };
+      },
+
+      // Encabezado en dos partes ("jue" / "17") para marcar hoy con una píldora.
+      dayHeaderContent(arg) {
+        if (arg.view.type === 'dayGridMonth') return arg.text;
+        const long = arg.view.type === 'timeGridDay';
+        const dow  = arg.date.toLocaleDateString('es-MX', { weekday: long ? 'long' : 'short' }).replace('.', '');
+        return { html: `<span class="dh-dow">${dow}</span><span class="dh-num">${arg.date.getDate()}</span>` };
+      },
+
+      // Línea de la hora actual: la hora va en una píldora sobre el eje.
+      nowIndicatorContent(arg) {
+        if (!arg.isAxis) return '';
+        const t = arg.date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+        return { html: `<span class="now-pill">${t}</span>` };
       },
 
       eventMouseEnter(info) {
