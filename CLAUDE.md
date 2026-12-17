@@ -49,6 +49,8 @@ select(Patient).where(Patient.id == patient_id)
 
 El hook `_enforce_clinic_id` en `base.py` protege en dev, pero el DB FK es la red de seguridad real.
 
+**Única excepción: panel de superadmin** (`app/api/routes/admin.py`). Esas rutas cruzan clínicas a propósito y solo se permiten detrás de `SuperAdmin` (`deps.py`: `users.is_superadmin = true` **y** correo en `SUPERADMIN_EMAILS`; si no, 404). Devuelven solo totales y datos de la clínica, nunca pacientes, expedientes, notas ni campos `_enc` (salvo el texto de los reportes de fallas/ideas y el nombre del usuario que los envió). La marca `is_superadmin` solo se pone con `scripts/make_superadmin.py`; ningún schema de entrada la acepta.
+
 ### Relaciones
 
 Todas las relaciones usan `back_populates` explícito. Nunca `backref`. El cascadeo `"all, delete-orphan"` solo en relaciones donde el hijo no tiene sentido sin el padre.

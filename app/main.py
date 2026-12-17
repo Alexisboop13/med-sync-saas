@@ -21,6 +21,8 @@ from app.api.routes import (
     billing_router,
     webhooks_router,
     reschedule_requests_router,
+    feedback_router,
+    admin_router,
 )
 from app.core.limiter import limiter
 from slowapi import _rate_limit_exceeded_handler
@@ -104,12 +106,21 @@ app.include_router(clinics_router, prefix="/api/v1")
 app.include_router(billing_router, prefix="/api/v1")
 app.include_router(webhooks_router, prefix="/api/v1")
 app.include_router(reschedule_requests_router, prefix="/api/v1")
+app.include_router(feedback_router, prefix="/api/v1")
+app.include_router(admin_router, prefix="/api/v1")
 
 
 @app.get("/", include_in_schema=False)
 @app.get("/app", include_in_schema=False)
 async def frontend():
     return FileResponse(_ROOT / "index.html", media_type="text/html")
+
+
+# Panel del superadmin. La página es estática y no trae datos: todo sale de
+# /api/v1/admin/*, que responde 404 a quien no sea superadmin.
+@app.get("/admin", include_in_schema=False)
+async def admin_page():
+    return FileResponse(_ROOT / "admin.html", media_type="text/html")
 
 
 @app.on_event("startup")

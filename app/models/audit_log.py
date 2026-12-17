@@ -118,6 +118,13 @@ class EventType:
     SUBSCRIPTION_RENEWED = "billing.subscription.renewed"
     SUBSCRIPTION_CANCELED = "billing.subscription.canceled"
     PAYMENT_FAILED = "billing.payment.failed"
+    # Superadmin (panel /admin)
+    ADMIN_CLINIC_ACTIVATED = "admin.clinic.activated"
+    ADMIN_CLINIC_TRIAL_EXTENDED = "admin.clinic.trial_extended"
+    ADMIN_CLINIC_SUSPENDED = "admin.clinic.suspended"
+    ADMIN_FEEDBACK_STATUS_CHANGED = "admin.feedback.status_changed"
+    ADMIN_SUPERADMIN_GRANTED = "admin.superadmin.granted"
+    ADMIN_SUPERADMIN_REVOKED = "admin.superadmin.revoked"
 
 
 # ── Model ─────────────────────────────────────────────────────────────────────
