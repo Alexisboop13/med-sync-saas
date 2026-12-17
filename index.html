@@ -2336,6 +2336,127 @@
       #cal-appt-btn { order: 2; }
     }
 
+    /* ══════════════════════ AJUSTE: CALENDARIO LIGERO ══════════════════════
+       Citas como tarjetas pastel del color de su doctor (--ev lo pone
+       eventContent), cuadrícula fina con más aire, hoy en píldora oscura y
+       la hora actual en una píldora roja. */
+    .fc {
+      --fc-border-color: #edf0f3;
+      --fc-page-bg-color: #fff;
+      --fc-today-bg-color: transparent;
+    }
+    .fc .fc-timegrid-slot { height: 3rem; }                       /* 96 px por hora */
+    .fc td, .fc th { border-color: var(--fc-border-color) !important; }   /* gana a la regla vieja con !important */
+    .fc td.fc-timegrid-slot-minor { border-top-color: transparent !important; } /* solo la línea de cada hora */
+    .fc th.fc-col-header-cell, .fc th.fc-timegrid-axis { border-color: transparent !important; border-bottom-color: var(--fc-border-color) !important; }
+    .fc .fc-timegrid-axis, .fc .fc-col-header .fc-timegrid-axis { background: #fff; }
+    .fc .fc-timegrid-slot-label { vertical-align: top; }
+    .fc .fc-timegrid-slot-label-cushion { font-size: 11px; font-weight: 500; color: var(--gray-400); padding: 4px 8px 0 4px; }
+    .fc-theme-standard .fc-scrollgrid { border-color: transparent; }
+
+    /* Encabezado: día de la semana arriba y número abajo; hoy en píldora oscura */
+    .fc .fc-col-header-cell { background: #fff; border-color: transparent; border-bottom: 1px solid var(--fc-border-color); }
+    .fc .fc-timegrid .fc-col-header-cell-cushion,
+    .fc .fc-col-header-cell-cushion:has(.dh-num) {
+      display: inline-flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: var(--sp-2) 2px; white-space: nowrap; line-height: 1;
+    }
+    .dh-dow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--gray-400); }
+    .dh-num {
+      display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px;
+      border-radius: 999px; font-size: 16px; font-weight: 700; color: var(--gray-800); font-variant-numeric: tabular-nums;
+    }
+    .fc .fc-day-today .dh-dow { color: var(--gray-800); }
+    .fc .fc-day-today .dh-num { background: var(--gray-800); color: #fff; }
+
+    /* Hora actual */
+    .fc .fc-timegrid-now-indicator-line { border-color: var(--red); border-width: 2px 0 0; }
+    /* que la píldora no se corte; solo la del eje queda encima y nunca bloquea clics */
+    .fc .fc-timegrid-now-indicator-container { overflow: visible; pointer-events: none; }
+    .fc .fc-timegrid-now-indicator-container:has(.fc-timegrid-now-indicator-arrow) { z-index: 6; }
+    .fc .fc-timegrid-now-indicator-arrow {
+      border: 0; margin-top: -10px; left: 0; z-index: 5; line-height: 1;
+    }
+    .now-pill {
+      display: inline-block; padding: 4px 6px; border-radius: 999px; background: var(--red); color: #fff;
+      font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff;
+    }
+
+    /* Citas: tarjeta pastel, nombre arriba y hora abajo */
+    .fc .fc-timegrid-event, .fc .fc-timegrid-event.fc-v-event {
+      background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important;
+    }
+    .fc .fc-timegrid-event .fc-event-main { padding: 1px 2px 1px 1px; }
+    .fc-timegrid-event .fc-cal-event {
+      height: 100%; padding: 6px 8px; border-radius: 10px;
+      background: #eef2f6;                                    /* respaldo sin color-mix */
+      background: color-mix(in srgb, var(--ev, #6b7280) 20%, #fff);
+      color: #1f2937;
+      color: color-mix(in srgb, var(--ev, #6b7280) 60%, #000);
+      box-shadow: inset 3px 0 0 var(--ev, #6b7280);
+      position: relative;
+    }
+    .fc .fc-timegrid-event:hover { filter: none; }
+    .fc-timegrid-event:hover .fc-cal-event { background: color-mix(in srgb, var(--ev, #6b7280) 28%, #fff); }
+    .fc-timegrid-event .fc-cal-event .ev-avatar { display: none; }
+    .fc-timegrid-event .fc-cal-event .ev-patient { font-size: 13px; font-weight: 700; color: inherit; line-height: 1.25; }
+    .fc-cal-event .ev-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; min-width: 0; }
+    .fc-timegrid-event .fc-cal-event .ev-time { font-size: 11.5px; font-weight: 500; opacity: .8; color: inherit; }
+    .ev-chip {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px;
+      background: rgba(255,255,255,.85); color: var(--green); font-size: 10.5px; font-weight: 700; line-height: 1;
+    }
+    .fc-event-canceled .fc-cal-event .ev-patient { text-decoration: line-through; }
+    /* Bloques angostos (varias citas a la misma hora): nombre más chico; muy angostos, sin nombre */
+    .ev-time-short { display: none; }
+    @container (max-width: 230px) {
+      .ev-chip-txt { display: none; }           /* sin espacio: solo la palomita */
+      .ev-chip { padding: 2px 3px; }
+    }
+    @container (max-width: 90px) {
+      .fc-timegrid-event .fc-cal-event .ev-patient { display: block; font-size: 11.5px; }
+      .ev-chip { position: absolute; right: 3px; bottom: 3px; padding: 2px; }
+    }
+    @container (max-width: 56px) {
+      .fc-timegrid-event .fc-cal-event .ev-patient { display: none; }
+      .fc-timegrid-event .fc-cal-event .ev-time { display: none; }
+      .fc-timegrid-event .fc-cal-event .ev-time-short { display: block; font-size: 10px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+    }
+    @container (max-width: 42px) {
+      .ev-time-short .ev-min { display: block; }   /* "10" arriba y ":00" abajo */
+    }
+
+    /* Filtro por doctor: chips "Todos" + cada doctor */
+    .doc-filter-pill {
+      min-height: 32px; padding: 0 12px 0 4px; gap: 6px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--gray-200); color: var(--gray-800); font-size: var(--fs-small); font-weight: 600;
+    }
+    .doc-filter-pill.dfp-all { padding: 0 14px; }
+    .doc-filter-pill.off { background: #fff; color: var(--gray-400); }
+    .doc-filter-pill.active {
+      background: color-mix(in srgb, var(--ev, #6b7280) 14%, #fff);
+      border-color: color-mix(in srgb, var(--ev, #6b7280) 45%, #fff);
+      color: color-mix(in srgb, var(--ev, #6b7280) 62%, #000);
+    }
+    .doc-filter-pill.dfp-all.active { background: var(--gray-800); border-color: var(--gray-800); color: #fff; }
+
+    @media (max-width: 639.98px) {
+      .fc .fc-timegrid .fc-col-header-cell-cushion,
+      .fc .fc-col-header-cell-cushion:has(.dh-num) { padding: 6px 0; font-size: inherit; }
+      .dh-dow { font-size: 10px; letter-spacing: .02em; }
+      .dh-num { min-width: 26px; height: 26px; font-size: 13px; padding: 0 4px; }
+      .fc-timegrid-event .fc-cal-event { padding: 4px 3px 4px 6px; border-radius: 8px; }
+      .fc-timeGridWeek-view .fc-cal-event .ev-time { font-size: 10px; letter-spacing: -.02em; }
+      .fc .fc-timegrid-slot-label-cushion { padding: 3px 4px 0 2px; }
+      .now-pill { font-size: 9px; padding: 3px 3px; letter-spacing: -.03em; box-shadow: none; }
+      .fc .fc-timegrid-now-indicator-arrow { left: 1px; margin-top: -8px; }
+      .doc-legend { margin: 0 calc(-1 * var(--sp-3)); padding: 0 var(--sp-3); }
+      /* Día en celular: una sola columna ancha, tarjetas con aire */
+      .fc-timeGridDay-view .fc-timegrid-event .fc-cal-event { padding: 5px 10px 5px 12px; }
+      .fc-timeGridDay-view .fc-cal-event .ev-patient { font-size: 14px; }
+      .fc-timeGridDay-view .fc-cal-event .ev-time { font-size: 12px; }
+    }
+
   </style>
 </head>
 <body>
@@ -4356,11 +4477,16 @@
     if (!wrap) return;
     const doctors = Object.values(_doctorMap);
     if (!doctors.length) { wrap.innerHTML = ''; return; }
-    wrap.innerHTML = doctors.map(doc => {
+    const allOn = _hiddenDoctorIds.size === 0;
+    wrap.innerHTML = `<button type="button" class="doc-filter-pill dfp-all${allOn ? ' active' : ''}"
+                aria-pressed="${allOn}" onclick="showAllCalDoctors()">Todos</button>` +
+      doctors.map(doc => {
       const name = doc.title ? `${doc.title} ${doc.full_name}` : `Dr. ${doc.full_name || ''}`;
       const off  = _hiddenDoctorIds.has(doc.id);
-      return `<button type="button" class="doc-filter-pill${off ? ' off' : ''}"
+      const on   = !allOn && !off;
+      return `<button type="button" class="doc-filter-pill${off ? ' off' : ''}${on ? ' active' : ''}"
                 data-doctor-id="${doc.id}" onclick="toggleCalDoctorFilter('${doc.id}')"
+                aria-pressed="${on}" style="--ev:${getDoctorColor(doc.id)}"
                 title="Mostrar/ocultar citas de ${_escHtml(name)}">
           <span class="dfp-avatar">${_initialsAvatar(doc.full_name, 16)}</span>${_escHtml(name)}
         </button>`;
@@ -4369,11 +4495,25 @@
 
   let _calFilterRefetchTimer = null;
 
+  // Chips: con "Todos" activo, tocar un doctor deja solo a ese doctor; luego
+  // cada toque agrega o quita doctores. Si no queda ninguno, vuelve a "Todos".
+  function showAllCalDoctors() {
+    _hiddenDoctorIds.clear();
+    _refreshCalDoctorFilter();
+  }
+
   function toggleCalDoctorFilter(doctorId) {
-    if (_hiddenDoctorIds.has(doctorId)) _hiddenDoctorIds.delete(doctorId);
+    const ids = Object.keys(_doctorMap);
+    if (_hiddenDoctorIds.size === 0 && ids.length > 1) {
+      ids.forEach(id => { if (id !== doctorId) _hiddenDoctorIds.add(id); });
+    } else if (_hiddenDoctorIds.has(doctorId)) _hiddenDoctorIds.delete(doctorId);
     else _hiddenDoctorIds.add(doctorId);
-    const pill = document.querySelector(`.doc-filter-pill[data-doctor-id="${doctorId}"]`);
-    if (pill) pill.classList.toggle('off', _hiddenDoctorIds.has(doctorId));
+    if (_hiddenDoctorIds.size >= ids.length) _hiddenDoctorIds.clear();
+    _refreshCalDoctorFilter();
+  }
+
+  function _refreshCalDoctorFilter() {
+    _renderCalDoctorFilter();
     // Debounce: si el usuario despeja varios doctores casi al mismo tiempo,
     // FullCalendar puede pisarse entre refetches solapados. Colapsar en uno solo.
     clearTimeout(_calFilterRefetchTimer);
@@ -7348,15 +7488,34 @@
         const avatar = !isMonth
           ? `<span class="ev-avatar">${_initialsAvatar(_doctorPlainName(a.doctor_id, a.doctor_name), 15)}</span>`
           : '';
+        const confirmed = !isMonth && a.patient_confirmed_at && (a.status || '').toLowerCase() === 'scheduled';
+        const chip = confirmed
+          ? `<span class="ev-chip" title="Confirmada por el paciente"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span class="ev-chip-txt">Confirmada</span></span>`
+          : '';
         return {
-          html: `<div class="fc-cal-event">
+          html: `<div class="fc-cal-event" style="--ev:${arg.backgroundColor || getDoctorColor(a.doctor_id)}">
             <div class="ev-row">
               ${avatar}
               <span class="ev-patient">${_escHtml(patientName(a))}</span>
             </div>
-            ${timeStr ? `<span class="ev-time">${timeStr}</span>` : ''}
+            ${timeStr || chip ? `<div class="ev-meta">${timeStr ? `<span class="ev-time">${timeStr}</span><span class="ev-time-short">${arg.event.start.getHours()}<span class="ev-min">:${String(arg.event.start.getMinutes()).padStart(2, '0')}</span></span>` : ''}${chip}</div>` : ''}
           </div>`
         };
+      },
+
+      // Encabezado en dos partes ("jue" / "17") para marcar hoy con una píldora.
+      dayHeaderContent(arg) {
+        if (arg.view.type === 'dayGridMonth') return arg.text;
+        const long = arg.view.type === 'timeGridDay';
+        const dow  = arg.date.toLocaleDateString('es-MX', { weekday: long ? 'long' : 'short' }).replace('.', '');
+        return { html: `<span class="dh-dow">${dow}</span><span class="dh-num">${arg.date.getDate()}</span>` };
+      },
+
+      // Línea de la hora actual: la hora va en una píldora sobre el eje.
+      nowIndicatorContent(arg) {
+        if (!arg.isAxis) return '';
+        const t = arg.date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+        return { html: `<span class="now-pill">${t}</span>` };
       },
 
       eventMouseEnter(info) {
