@@ -2,6 +2,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.api.routes import (
     auth_router,
@@ -114,6 +115,15 @@ app.include_router(admin_router, prefix="/api/v1")
 @app.get("/app", include_in_schema=False)
 async def frontend():
     return FileResponse(_ROOT / "index.html", media_type="text/html")
+
+
+# Ícono y manifest para "Agregar a pantalla de inicio" (iPhone y Android).
+app.mount("/static", StaticFiles(directory=_ROOT / "static"), name="static")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+async def web_manifest():
+    return FileResponse(_ROOT / "manifest.webmanifest", media_type="application/manifest+json")
 
 
 # Panel del superadmin. La página es estática y no trae datos: todo sale de
