@@ -2513,6 +2513,102 @@
       .ui-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
       .ui-confirm-actions .btn { justify-content: center; min-height: 48px; }
     }
+    /* ══ Movimiento (rama B) ════════════════════════════════════════════
+       Todo dura 150–200 ms, sin rebote. Las ventanas entran y salen; los
+       botones responden al presionar; las listas no parpadean al actualizar.
+       Con "reducir movimiento" del sistema se apaga (ver al final). */
+    :root { --mv: 160ms; --mv-in: 180ms; --mv-ease: cubic-bezier(.2, .7, .3, 1); }
+
+    /* Ventanas: entrada y salida (la salida la pone _ovHide con .is-closing) */
+    .modal-overlay { animation: mv-fade-in var(--mv) ease-out both; }
+    .modal-overlay .modal-card { animation: mv-card-in var(--mv-in) var(--mv-ease) both; }
+    .modal-overlay.is-closing { animation: mv-fade-out var(--mv) ease-in both; pointer-events: none; }
+    .modal-overlay.is-closing .modal-card { animation: mv-card-out var(--mv) ease-in both; }
+    @keyframes mv-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes mv-fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes mv-card-in  { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes mv-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(.985); } }
+    @media (max-width: 639.98px) {
+      /* En el celular las ventanas suben desde abajo */
+      @keyframes mv-card-in  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+      @keyframes mv-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(24px); } }
+    }
+
+    /* Respuesta al presionar: se hunde un poco al instante y regresa suave */
+    :where(.btn, .sf-chip, .tab-btn, .nav-more-btn, .nav-action, .btn-logout, .modal-close,
+           .btn-iac-complete, .btn-iac-note, .btn-iac-cancel, .btn-iac-more, .doc-filter-pill,
+           .btn-today-act, .lf-btn, .fc .fc-button) {
+      -webkit-tap-highlight-color: transparent;
+    }
+    :where(.btn, .sf-chip, .tab-btn, .nav-more-btn, .nav-action, .btn-logout, .modal-close,
+           .btn-iac-complete, .btn-iac-note, .btn-iac-cancel, .btn-iac-more, .doc-filter-pill,
+           .btn-today-act, .lf-btn, .fc .fc-button):active:not(:disabled) {
+      transform: scale(.97); filter: brightness(.96); transition-duration: 60ms;
+    }
+    /* Filas que se tocan: cambian de fondo (escalar una fila completa se ve raro) */
+    .cdp-row:active, .sf-result-row:active, tbody tr[onclick]:active { background: var(--gray-100); }
+
+    /* Menú "Más" (celular): sube desde abajo y baja al cerrar */
+    @media (max-width: 639.98px) {
+      #nav-more {
+        position: fixed; inset: auto 0 0 0; width: 100%; max-height: 80vh; overflow-y: auto; margin: 0;
+        background: var(--white); border: 0; border-radius: 16px 16px 0 0;
+        padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 32px rgba(17,20,24,.16);
+        transform: translateY(100%);
+        transition: transform var(--mv-in) var(--mv-ease),
+                    display var(--mv-in) allow-discrete, overlay var(--mv-in) allow-discrete;
+      }
+      #nav-more:popover-open, #nav-more.is-open { transform: none; }
+      @starting-style { #nav-more:popover-open, #nav-more.is-open { transform: translateY(100%); } }
+      #nav-more::backdrop {
+        background: rgba(17,20,24,0);
+        transition: background-color var(--mv-in) ease-out,
+                    display var(--mv-in) allow-discrete, overlay var(--mv-in) allow-discrete;
+      }
+      #nav-more:popover-open::backdrop { background: rgba(17,20,24,.35); }
+      @starting-style { #nav-more:popover-open::backdrop { background: rgba(17,20,24,0); } }
+    }
+
+    /* Listas: esqueleto solo en la primera carga; al actualizar, barra fina arriba */
+    .sk {
+      display: block; height: .75rem; border-radius: 6px;
+      background: linear-gradient(90deg, var(--gray-100) 0%, var(--gray-200) 50%, var(--gray-100) 100%);
+      background-size: 200% 100%; animation: mv-shimmer 1.3s ease-in-out infinite;
+    }
+    .sk-row td { padding: .95rem 1rem; }
+    .sk-row:hover { background: none; }
+    .sk-w40 { width: 40%; } .sk-w60 { width: 60%; } .sk-w80 { width: 80%; }
+    .sk-card {
+      display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4);
+      background: var(--white); border: 1px solid var(--gray-200); border-radius: 12px;
+    }
+    .sk-card > .sk:first-child { width: 52px; flex: none; height: 1rem; }
+    .sk-card .sk-lines { flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+    .sk-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+    @keyframes mv-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    /* La barra va pegada al borde superior de la pantalla: se ve aunque la lista esté bajada */
+    html.mv-busy body::after {
+      content: ''; position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 10000;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, var(--blue), transparent) no-repeat;
+      background-size: 40% 100%; animation: mv-progress 1s ease-in-out infinite;
+    }
+    @keyframes mv-progress { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+
+    /* Reducir movimiento: sin animaciones ni transiciones (los cambios son instantáneos).
+       El giro de los spinners se queda: indica que algo está cargando. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after, ::backdrop { transition-duration: 0s !important; transition-delay: 0s !important; }
+      .modal-overlay, .modal-overlay .modal-card, .modal-overlay.is-closing,
+      .modal-overlay.is-closing .modal-card, .toast, .toast-out, .sk, html.mv-busy body::after { animation: none !important; }
+      html.mv-busy body::after { background: var(--blue); opacity: .5; }
+      :where(.btn, .sf-chip, .tab-btn, .nav-more-btn, .nav-action, .btn-logout, .modal-close,
+             .btn-iac-complete, .btn-iac-note, .btn-iac-cancel, .btn-iac-more, .doc-filter-pill,
+             .btn-today-act, .lf-btn, .fc .fc-button):active:not(:disabled) { transform: none; }
+      .btn-primary:active, .btn-danger-solid:active, .fab:active { transform: none; }
+      #nav-more { transform: none; }
+    }
   </style>
 </head>
 <body>
@@ -4502,6 +4598,130 @@
 
   // Confirmación propia: devuelve una promesa (true = aceptar). Se cierra con el
   // fondo, ESC o los botones. ESC no llega a la ventana de abajo.
+  // ── Ventanas: abrir y cerrar con animación corta ──────────────────────
+  // Abrir: display flex (la entrada la hace el CSS). Cerrar: .is-closing por 160 ms
+  // y luego display none. Si se vuelve a abrir mientras se cierra, se cancela.
+  // (Sin const de módulo: deben funcionar aunque se llamen antes de esta línea.)
+  function _mvReduced() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function _ovEl(x) { return typeof x === 'string' ? document.getElementById(x) : x; }
+  function _ovShow(x) {
+    const el = _ovEl(x);
+    if (!el) return;
+    clearTimeout(el._ovTimer);
+    el.classList.remove('is-closing');
+    el.style.display = 'flex';
+  }
+  function _ovHide(x) {
+    const el = _ovEl(x);
+    if (!el || el.style.display === 'none') return;
+    if (_mvReduced()) {
+      clearTimeout(el._ovTimer);
+      el.classList.remove('is-closing');
+      el.style.display = 'none';
+      return;
+    }
+    if (el.classList.contains('is-closing')) return;   // ya se está cerrando
+    el.classList.add('is-closing');
+    el._ovTimer = setTimeout(() => {
+      el.classList.remove('is-closing');
+      el.style.display = 'none';
+    }, 160);
+  }
+  // Abierta = visible y no cerrándose.
+  function _ovIsOpen(x) {
+    const el = _ovEl(x);
+    return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none' && !el.classList.contains('is-closing');
+  }
+
+  // ── Listas sin parpadeo ───────────────────────────────────────────────
+  // Primera carga (o cambio de lo que se muestra, p. ej. otro paciente): filas
+  // "esqueleto". Al actualizar la misma lista: se queda como está, aparece una
+  // barra fina arriba y al llegar los datos solo se cambian las filas distintas
+  // (por data-id), así no salta el scroll.
+  function _listHost(el) { return (el.tagName === 'TBODY' && el.closest('.table-wrap')) || el; }
+  function _mvBusy(delta) {
+    window._mvBusyN = Math.max(0, (window._mvBusyN || 0) + delta);
+    document.documentElement.classList.toggle('mv-busy', window._mvBusyN > 0);
+  }
+  function _listEndRefresh(el) {
+    const host = _listHost(el);
+    if (host.classList.contains('is-refreshing')) { host.classList.remove('is-refreshing'); _mvBusy(-1); }
+  }
+  function _listIsRefresh(el, key) {
+    return el.dataset.loaded === '1' && (key === undefined || el.dataset.key === String(key));
+  }
+  function _listBusy(el, skeletonHtml, key) {
+    if (!el) return;
+    if (_listIsRefresh(el, key)) {
+      const host = _listHost(el);
+      if (!host.classList.contains('is-refreshing')) { host.classList.add('is-refreshing'); _mvBusy(1); }
+      return;
+    }
+    delete el.dataset.loaded;
+    if (key !== undefined) el.dataset.key = String(key);
+    el.innerHTML = skeletonHtml;
+  }
+  function _listSet(el, html, key) {
+    if (!el) return;
+    _listEndRefresh(el);
+    if (_listIsRefresh(el, key)) {
+      const t = document.createElement('template');
+      t.innerHTML = html.trim();
+      _patchChildren(el, [...t.content.children]);
+    } else {
+      el.innerHTML = html;
+    }
+    if (key !== undefined) el.dataset.key = String(key);
+    el.dataset.loaded = '1';
+  }
+  // Si falla una actualización, la lista que ya se veía se queda y se avisa aparte.
+  function _listFail(el, html, msg) {
+    if (!el) return;
+    _listEndRefresh(el);
+    if (el.dataset.loaded === '1') { showToast(msg || 'No se pudo actualizar.', 'error'); return; }
+    el.innerHTML = html;
+  }
+  function _onlyElements(n) {
+    return [...n.childNodes].every(c => c.nodeType === 1 || (c.nodeType === 3 && !c.textContent.trim()));
+  }
+  function _sameShell(a, b) {
+    if (a.tagName !== b.tagName || a.attributes.length !== b.attributes.length) return false;
+    for (const at of a.attributes) if (b.getAttribute(at.name) !== at.value) return false;
+    return true;
+  }
+  function _patchChildren(parent, kids) {
+    const old  = [...parent.children];
+    const byId = new Map(old.filter(n => n.dataset.id).map(n => [n.dataset.id, n]));
+    const used = new Set();
+    kids.forEach((nn, i) => {
+      const id = nn.dataset.id;
+      const cand = id ? byId.get(id) : (old[i] && !old[i].dataset.id ? old[i] : null);
+      let node = nn;
+      if (cand && !used.has(cand)) {
+        used.add(cand);
+        if (cand.isEqualNode(nn)) node = cand;
+        else if (!id && _sameShell(cand, nn) && nn.children.length && _onlyElements(nn) && _onlyElements(cand)) {
+          _patchChildren(cand, [...nn.children]);
+          node = cand;
+        }
+      }
+      const at = parent.children[i];
+      if (at !== node) parent.insertBefore(node, at || null);
+    });
+    while (parent.children.length > kids.length) parent.lastElementChild.remove();
+  }
+  function _skRows(n, cols) {
+    const w = ['sk-w60', 'sk-w80', 'sk-w40'];
+    const row = i => `<tr class="sk-row" aria-hidden="true">${
+      Array.from({ length: cols }, (_, c) => `<td><span class="sk ${w[(i + c) % 3]}"></span></td>`).join('')}</tr>`;
+    return Array.from({ length: n }, (_, i) => row(i)).join('');
+  }
+  function _skCards(n) {
+    const card = `<div class="sk-card" aria-hidden="true"><span class="sk"></span>
+      <span class="sk-lines"><span class="sk sk-w60"></span><span class="sk sk-w40"></span></span></div>`;
+    return `<div class="sk-list" role="status" aria-label="Cargando">${card.repeat(n)}</div>`;
+  }
+
   function uiConfirm(text, { title = 'Confirmar', okText = 'Aceptar', cancelText = 'Volver', danger = false } = {}) {
     const ov     = document.getElementById('ui-confirm');
     const ok     = document.getElementById('ui-confirm-ok');
@@ -4515,7 +4735,7 @@
     const prevFocus = document.activeElement;
     return new Promise(resolve => {
       const done = (val) => {
-        ov.style.display = 'none';
+        _ovHide(ov);
         document.removeEventListener('keydown', onKey, true);
         ov.removeEventListener('click', onOverlay);
         ok.onclick = cancel.onclick = x.onclick = null;
@@ -4530,7 +4750,7 @@
       cancel.onclick = x.onclick = () => done(false);
       document.addEventListener('keydown', onKey, true);
       ov.addEventListener('click', onOverlay);
-      ov.style.display = 'flex';
+      _ovShow(ov);
       (danger ? cancel : ok).focus();
     });
   }
@@ -4539,9 +4759,9 @@
   // validaciones, p. ej. "cambios sin guardar"). uiConfirm tiene su propio manejo.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
-    if (document.getElementById('ui-confirm').style.display === 'flex') return;   // lo maneja uiConfirm
+    if (_ovIsOpen('ui-confirm')) return;   // lo maneja uiConfirm
     const open = [...document.querySelectorAll('.modal-overlay')]
-      .filter(el => el.id !== 'ui-confirm' && getComputedStyle(el).display !== 'none');
+      .filter(el => el.id !== 'ui-confirm' && getComputedStyle(el).display !== 'none' && !el.classList.contains('is-closing'));
     if (!open.length) return;
     const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
     const top = open.reduce((a, b) => (z(b) >= z(a) ? b : a));
@@ -5572,7 +5792,7 @@
     if (lbl) lbl.textContent = todayFmt.charAt(0).toUpperCase() + todayFmt.slice(1);
 
     const listEl = document.getElementById('inicio-list');
-    if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--gray-400);font-size:.88rem;">Cargando citas…</div>';
+    _listBusy(listEl, _skCards(4));
 
     if (userRole() === 'owner' && !_dailyCapacity) {
       try {
@@ -5597,7 +5817,8 @@
       _renderInicioList();
       _renderInicioMetrics(_inicioAllItems);
     } catch (err) {
-      if (listEl) listEl.innerHTML = `<div style="text-align:center;padding:2.5rem;color:var(--gray-400);font-size:.88rem;">Error al cargar: ${err.message}</div>`;
+      _listFail(listEl, `<div style="text-align:center;padding:2.5rem;color:var(--gray-400);font-size:.88rem;">Error al cargar: ${_escHtml(err.message)}</div>`,
+        'No se pudieron actualizar las citas de hoy.');
     }
     _loadInicioPatientsMetric();
   }
@@ -5705,14 +5926,14 @@
 
     // Sin ninguna cita hoy (independientemente del filtro activo): estado vacío explicativo.
     if (!_inicioAllItems.length) {
-      listEl.innerHTML = `<div class="inicio-empty-state">
+      _listSet(listEl, `<div class="inicio-empty-state">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
         <p class="inicio-empty-title">No hay citas para hoy</p>
         <p class="inicio-empty-desc">Aquí verás la hora, el paciente y el doctor de cada cita programada para hoy en cuanto agendes una.</p>
         <button class="btn btn-outline" onclick="switchTab('tab-citas')">Ver agenda completa</button>
-      </div>`;
+      </div>`);
       return;
     }
 
@@ -5742,12 +5963,12 @@
     });
 
     if (!filtered.length) {
-      listEl.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--gray-400);font-size:.88rem;">Sin citas con este filtro</div>';
+      _listSet(listEl, '<div style="text-align:center;padding:2.5rem;color:var(--gray-400);font-size:.88rem;">Sin citas con este filtro</div>');
       return;
     }
 
     const rows = filtered.map(a => _renderInicioRow(a, now, todayStr, CANCELED_STATUSES)).join('');
-    listEl.innerHTML = `<div class="inicio-list"><div class="inicio-day-items">${rows}</div></div>`;
+    _listSet(listEl, `<div class="inicio-list"><div class="inicio-day-items">${rows}</div></div>`);
   }
 
   // Formatea minutos como horas redondeadas a la media hora más cercana, ej. "1 h", "1.5 h"
@@ -5813,7 +6034,7 @@
            </div>
          </div>`;
 
-    return `<div class="iac${terminal ? ' is-terminal' : ''}${urgencyClass}">
+    return `<div class="iac${terminal ? ' is-terminal' : ''}${urgencyClass}" data-id="${id}">
       <div class="iac-time">${timeStr}</div>
       ${avatarHtml}
       <div class="iac-info">
@@ -5906,7 +6127,7 @@
     if (ta) ta.value = a.notes || '';
     const modal = document.getElementById('quick-note-modal');
     if (modal) {
-      modal.style.display = '';
+      _ovShow(modal);
       document.addEventListener('keydown', _closeQnOnEsc);
       if (ta) ta.focus();
     }
@@ -5914,7 +6135,7 @@
 
   function _closeQuickNoteModal() {
     const modal = document.getElementById('quick-note-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal) _ovHide(modal);
     document.removeEventListener('keydown', _closeQnOnEsc);
   }
 
@@ -6270,13 +6491,13 @@
     document.getElementById('fb-screen').textContent = _currentScreenName() || '—';
     document.getElementById('fb-body-error').textContent = '';
     switchFeedbackView('new');
-    document.getElementById('fb-modal').style.display = 'flex';
+    _ovShow('fb-modal');
     document.addEventListener('keydown', _closeFeedbackOnEsc);
     setTimeout(() => document.getElementById('fb-body').focus(), 50);
   }
 
   function closeFeedbackModal() {
-    document.getElementById('fb-modal').style.display = 'none';
+    _ovHide('fb-modal');
     document.removeEventListener('keydown', _closeFeedbackOnEsc);
   }
 
@@ -6517,7 +6738,7 @@
     const tbody  = document.getElementById('patients-body');
     const sel1   = document.getElementById('patient-select');
     const sel2   = document.getElementById('cal-patient-select');
-    tbody.innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
+    _listBusy(tbody, _skRows(6, 5));
 
     try {
       const res = await fetch(`${API}/api/v1/patients`, { headers: authHeaders() });
@@ -6541,15 +6762,15 @@
       if (sel2) sel2.innerHTML = emptyOpt + opts;
 
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
+        _listSet(tbody, `<tr><td colspan="5"><div class="empty-state">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
           </svg>
-          <p>No hay pacientes registrados</p></div></td></tr>`;
+          <p>No hay pacientes registrados</p></div></td></tr>`);
         return;
       }
 
-      tbody.innerHTML = list.map(p => {
+      _listSet(tbody, list.map(p => {
         const code  = p.medical_record_code || '—';
         const name  = p.full_name_enc  || p.full_name  || p.name  || '—';
         const phone = p.phone_enc      || p.phone      || '—';
@@ -6560,15 +6781,16 @@
           : noShowCount === 1
             ? `<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:9999px;font-size:11px;font-weight:600;background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;" title="1 inasistencia">1 no-show</span>`
             : '';
-        return `<tr style="cursor:pointer;" onclick="openEditPatientModal('${p.id}')" title="Editar paciente">
+        return `<tr data-id="${p.id}" style="cursor:pointer;" onclick="openEditPatientModal('${p.id}')" title="Editar paciente">
           <td><span class="badge badge-blue">${_escHtml(code)}</span></td>
           <td>${_escHtml(name)}${noShowBadge}</td>
           <td>${_escHtml(phone)}</td>
           <td>${_escHtml(email)}</td>
           <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openPatientExpedientes('${p.id}')">Expedientes</button></td>
         </tr>`;
-      }).join('');
+      }).join(''));
     } catch (err) {
+      if (tbody.dataset.loaded === '1') { _listFail(tbody, '', err.message || 'No se pudieron actualizar los pacientes.'); return; }
       tbody.innerHTML = '';
       showAlert('patients-error', err.message || 'No se pudieron cargar los pacientes.');
     }
@@ -6657,7 +6879,7 @@
     hideAlert('qp-success');
     document.getElementById('quick-patient-form').reset();
     _qpResetState();
-    document.getElementById('quick-patient-modal').style.display = 'flex';
+    _ovShow('quick-patient-modal');
 
     document.getElementById('qp-editing-id').value = patient.id;
     document.getElementById('qp-modal-title').textContent = 'Editar Paciente';
@@ -6704,7 +6926,7 @@
   async function loadDoctors() {
     hideAlert('doctors-error');
     const tbody = document.getElementById('doctors-body');
-    tbody.innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
+    _listBusy(tbody, _skRows(3, 5));
 
     try {
       const res = await fetch(`${API}/api/v1/doctors`, { headers: authHeaders() });
@@ -6719,29 +6941,30 @@
       list.forEach(d => { _doctorMap[d.id] = d; });
 
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
+        _listSet(tbody, `<tr><td colspan="5"><div class="empty-state">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
           </svg>
-          <p>No hay doctores registrados</p></div></td></tr>`;
+          <p>No hay doctores registrados</p></div></td></tr>`);
         return;
       }
 
-      tbody.innerHTML = list.map(d => {
+      _listSet(tbody, list.map(d => {
         const avatar = _initialsAvatar(d.full_name, 36);
         const nameLabel = d.full_name ? `${d.title || 'Dr.'} ${d.full_name}` : '—';
         const estado = d.is_accepting_patients
           ? `<span class="badge badge-green">Activo</span>`
           : `<span class="badge badge-red">Inactivo</span>`;
-        return `<tr>
+        return `<tr data-id="${d.id}">
           <td style="width:52px;text-align:center;">${avatar}</td>
           <td>${_escHtml(nameLabel)}</td>
           <td>${_escHtml(d.specialty || '—')}</td>
           <td>${estado}</td>
           <td><button class="btn btn-outline btn-sm" onclick="openDoctorModal('${d.id}')">Editar</button></td>
         </tr>`;
-      }).join('');
+      }).join(''));
     } catch (err) {
+      if (tbody.dataset.loaded === '1') { _listFail(tbody, '', err.message || 'No se pudieron actualizar los doctores.'); return; }
       tbody.innerHTML = '';
       showAlert('doctors-error', err.message || 'No se pudieron cargar los doctores.');
     }
@@ -7146,7 +7369,7 @@
       _docResetDob();
     }
 
-    document.getElementById('doctor-modal').style.display = 'flex';
+    _ovShow('doctor-modal');
     _docFormSnapshot = _docFormSnapshotStr();
   }
 
@@ -7154,7 +7377,7 @@
     if (_docFormSnapshot !== null && _docFormSnapshotStr() !== _docFormSnapshot) {
       if (!(await uiConfirm('Los cambios que hiciste se perderán.', { title: 'Tienes cambios sin guardar', okText: 'Cerrar sin guardar', cancelText: 'Seguir editando', danger: true }))) return;
     }
-    document.getElementById('doctor-modal').style.display = 'none';
+    _ovHide('doctor-modal');
   }
 
   function _apiErrMsg(err, fallback) {
@@ -7319,11 +7542,11 @@
     hideAlert('pwd-error');
     hideAlert('pwd-success');
     document.getElementById('pwd-form').reset();
-    document.getElementById('pwd-modal').style.display = 'flex';
+    _ovShow('pwd-modal');
   }
 
   function closePwdModal() {
-    document.getElementById('pwd-modal').style.display = 'none';
+    _ovHide('pwd-modal');
   }
 
   function closePwdModalOverlay(e) {
@@ -7493,12 +7716,12 @@
     countEl.textContent = _apptCountLabel(appts.length);
 
     if (!appts.length) {
-      listEl.innerHTML = '<div class="cdp-empty">Sin citas este día.</div>';
+      _listSet(listEl, '<div class="cdp-empty">Sin citas este día.</div>', _selectedCalDate);
       return;
     }
 
     const fmt = { hour: '2-digit', minute: '2-digit' };
-    listEl.innerHTML = appts.map(a => {
+    _listSet(listEl, appts.map(a => {
       const start = a.starts_at ? new Date(a.starts_at) : null;
       const end   = a.ends_at   ? new Date(a.ends_at)   : null;
       // Solo la hora de inicio, en una línea — le deja espacio al nombre.
@@ -7508,12 +7731,12 @@
         ? `${timeStr} – ${end.toLocaleTimeString('es-MX', fmt)}`
         : timeStr;
       const docName = _doctorPlainName(a.doctor_id, a.doctor_name);
-      return `<button type="button" class="cdp-row" onclick="_openDayPanelAppt('${a.id}')">
+      return `<button type="button" class="cdp-row" data-id="${a.id}" onclick="_openDayPanelAppt('${a.id}')">
         <span class="cdp-time" title="${_escHtml(rangeStr)}">${timeStr}</span>
         <span class="cdp-patient">${_escHtml(patientName(a))}</span>
         <span class="cdp-doc">${_initialsAvatar(docName, 20)}</span>
       </button>`;
-    }).join('');
+    }).join(''), _selectedCalDate);
   }
 
   function _openDayPanelAppt(id) {
@@ -7804,7 +8027,7 @@
 
         document.getElementById('drag-confirm-text').textContent =
           `${_escHtml(patientName(a))} · ${_escHtml(doctorName(a))}`;
-        document.getElementById('drag-confirm-modal').style.display = 'flex';
+        _ovShow('drag-confirm-modal');
       },
 
       eventResize: async (info) => {
@@ -8036,7 +8259,7 @@
       }
       // Éxito: cerrar modal y notificar
       _pendingDrop = null;
-      document.getElementById('drag-confirm-modal').style.display = 'none';
+      _ovHide('drag-confirm-modal');
       if (calendar) calendar.refetchEvents();
       showToast('Cita reagendada exitosamente.', 'success');
     } catch (err) {
@@ -8052,7 +8275,7 @@
   }
 
   function revertDrop() {
-    document.getElementById('drag-confirm-modal').style.display = 'none';
+    _ovHide('drag-confirm-modal');
     if (_pendingDrop) {
       _pendingDrop.revert();
       _pendingDrop = null;
@@ -8271,7 +8494,7 @@
     _updateConfirmBtnLabel(a);
 
     document.getElementById('appt-detail-id').value = event.id;
-    document.getElementById('appt-detail-modal').style.display = 'flex';
+    _ovShow('appt-detail-modal');
 
     _loadApptNotes(event.id);
   }
@@ -8363,7 +8586,7 @@
   }
 
   function closeApptDetailModal() {
-    document.getElementById('appt-detail-modal').style.display = 'none';
+    _ovHide('appt-detail-modal');
     _detailAppt = null;
   }
   function closeApptDetailModalOverlay(e) {
@@ -8384,7 +8607,7 @@
 
   async function changeApptStatus(newStatus) {
     if (newStatus === 'canceled') {
-      document.getElementById('confirm-cancel-modal').style.display = 'flex';
+      _ovShow('confirm-cancel-modal');
       return;
     }
     if (newStatus === 'completed') {
@@ -8409,7 +8632,7 @@
     document.getElementById('cn-prev').hidden = true;
     document.getElementById('cn-prev-list').innerHTML = '';
     document.getElementById('cn-sub').textContent = '¿Quieres agregar notas, diagnóstico o tratamiento? Es opcional.';
-    document.getElementById('complete-notes-modal').style.display = 'flex';
+    _ovShow('complete-notes-modal');
 
     // Datos de la cita (paciente/doctor para el expediente) y notas previas.
     try {
@@ -8449,7 +8672,7 @@
 
   function closeCompleteNotesModal() {
     if (_cn.busy) return;
-    document.getElementById('complete-notes-modal').style.display = 'none';
+    _ovHide('complete-notes-modal');
   }
 
   function closeCompleteNotesOverlay(e) {
@@ -8535,7 +8758,7 @@
   }
 
   function closeConfirmCancel() {
-    document.getElementById('confirm-cancel-modal').style.display = 'none';
+    _ovHide('confirm-cancel-modal');
   }
 
   function closeConfirmCancelOverlay(e) {
@@ -8648,13 +8871,13 @@
     document.getElementById('cal-unit-color').style.background = '';
     _syncCalLocSelect();
 
-    document.getElementById('cal-create-modal').style.display = 'flex';
+    _ovShow('cal-create-modal');
     // Cargar disponibilidad si ya hay doctor y fecha
     onCalDoctorOrDateChange();
   }
 
   function closeCalCreateModal() {
-    document.getElementById('cal-create-modal').style.display = 'none';
+    _ovHide('cal-create-modal');
   }
 
   function closeCalCreateModalOverlay(e) {
@@ -8862,6 +9085,7 @@
     if (thPdf)   thPdf.style.display   = isAssistant ? 'none' : '';
 
     if (!patientId) {
+      delete tbody.dataset.loaded;
       tbody.innerHTML = `<tr><td colspan="${colCount}"><div class="empty-state">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -8871,7 +9095,7 @@
       </div></td></tr>`;
       return;
     }
-    tbody.innerHTML = `<tr><td colspan="${colCount}"><div class="loading"><div class="spinner"></div></div></td></tr>`;
+    _listBusy(tbody, _skRows(3, colCount), patientId);
     try {
       const res = await fetch(`${API}/api/v1/medical-records?patient_id=${patientId}`, { headers: authHeaders() });
       if (res.status === 401) { logout(); return; }
@@ -8883,20 +9107,20 @@
       const data = await res.json();
       const list = Array.isArray(data) ? data : (data.items || []);
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="${colCount}"><div class="empty-state">
+        _listSet(tbody, `<tr><td colspan="${colCount}"><div class="empty-state">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
             <polyline points="14 2 14 8 20 8"/>
           </svg>
           <p>Este paciente no tiene expedientes</p>
-        </div></td></tr>`;
+        </div></td></tr>`, patientId);
         return;
       }
-      tbody.innerHTML = list.map(r => {
+      _listSet(tbody, list.map(r => {
         const fecha  = r.created_at ? new Date(r.created_at).toLocaleDateString('es-MX', { day:'2-digit', month:'short', year:'numeric' }) : '—';
         const doctor = _doctorMap[r.doctor_id] ? dLabel(_doctorMap[r.doctor_id]) : '—';
         if (isAssistant) {
-          return `<tr>
+          return `<tr data-id="${r.id}">
             <td style="white-space:nowrap;">${fecha}</td>
             <td>${_escHtml(doctor)}</td>
           </tr>`;
@@ -8913,14 +9137,18 @@
                Ver archivo
              </button>`
           : '<span style="color:#9ca3af;font-size:.8rem;">—</span>';
-        return `<tr>
+        return `<tr data-id="${r.id}">
           <td style="white-space:nowrap;">${fecha}</td>
           <td>${notas}</td>
           <td>${_escHtml(doctor)}</td>
           <td>${pdfBtn}</td>
         </tr>`;
-      }).join('');
+      }).join(''), patientId);
     } catch (err) {
+      if (tbody.dataset.loaded === '1' && tbody.dataset.key === String(patientId)) {
+        _listFail(tbody, '', err.message || 'No se pudieron actualizar los expedientes.'); return;
+      }
+      delete tbody.dataset.loaded;
       tbody.innerHTML = '';
       showAlert('exp-error', err.message || 'No se pudieron cargar los expedientes.');
     }
@@ -8962,14 +9190,14 @@
       dl.href = _fvUrl;
       dl.download = `expediente.${ext}`;
       document.getElementById('fv-title').textContent = isImg ? 'Imagen del expediente' : 'PDF del expediente';
-      document.getElementById('file-viewer-modal').style.display = 'flex';
+      _ovShow('file-viewer-modal');
     } catch (err) {
       showToast('No se pudo abrir el archivo: ' + err.message, 'error');
     }
   }
 
   function closeFileViewer() {
-    document.getElementById('file-viewer-modal').style.display = 'none';
+    _ovHide('file-viewer-modal');
     const img = document.getElementById('fv-img');
     img.removeAttribute('src');
   }
@@ -9023,10 +9251,10 @@
       const modalSel = document.getElementById('exp-patient');
       if (modalSel) modalSel.value = tabSel.value;
     }
-    document.getElementById('exp-modal').style.display = 'flex';
+    _ovShow('exp-modal');
   }
 
-  function closeExpModal() { document.getElementById('exp-modal').style.display = 'none'; }
+  function closeExpModal() { _ovHide('exp-modal'); }
   function closeExpModalOverlay(e) { if (e.target === document.getElementById('exp-modal')) closeExpModal(); }
 
   document.getElementById('exp-form').addEventListener('submit', async (e) => {
@@ -9109,12 +9337,12 @@
     document.getElementById('quick-patient-form').reset();
     _qpResetState();
     document.getElementById('qp-code-group').style.display = 'none';
-    document.getElementById('quick-patient-modal').style.display = 'flex';
+    _ovShow('quick-patient-modal');
     setTimeout(() => document.getElementById('qp-phone').focus(), 60);
   }
 
   function closeQuickPatientModal() {
-    document.getElementById('quick-patient-modal').style.display = 'none';
+    _ovHide('quick-patient-modal');
     _qpResetState();
   }
 
@@ -9123,7 +9351,7 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && document.getElementById('quick-patient-modal').style.display === 'flex') {
+    if (e.key === 'Escape' && _ovIsOpen('quick-patient-modal')) {
       closeQuickPatientModal();
     }
   });
@@ -9453,9 +9681,9 @@
     document.getElementById('loc-name').value    = edit ? l.name           : '';
     document.getElementById('loc-address').value = edit ? l.address        : '';
     document.getElementById('loc-maps').value    = edit ? (l.google_maps_url || '') : '';
-    document.getElementById('loc-modal').style.display = 'flex';
+    _ovShow('loc-modal');
   }
-  function closeLocModal() { document.getElementById('loc-modal').style.display = 'none'; }
+  function closeLocModal() { _ovHide('loc-modal'); }
   function closeLocModalOverlay(e) { if (e.target === document.getElementById('loc-modal')) closeLocModal(); }
 
   document.getElementById('loc-form').addEventListener('submit', async (e) => {
@@ -9510,9 +9738,9 @@
     const loc = _locationMap[locationId];
     document.getElementById('rooms-modal-loc-name').textContent = loc ? loc.name : '';
     _renderRoomsEditor(loc ? (loc.rooms || {}) : {});
-    document.getElementById('rooms-modal').style.display = 'flex';
+    _ovShow('rooms-modal');
   }
-  function closeRoomsModal() { document.getElementById('rooms-modal').style.display = 'none'; }
+  function closeRoomsModal() { _ovHide('rooms-modal'); }
   function closeRoomsModalOverlay(e) { if (e.target === document.getElementById('rooms-modal')) closeRoomsModal(); }
 
   function _renderRoomsEditor(rooms) {
@@ -9669,7 +9897,7 @@
     hideAlert('forgot-error');
     hideAlert('forgot-success');
     document.getElementById('forgot-email').value = '';
-    document.getElementById('forgot-modal').style.display = 'flex';
+    _ovShow('forgot-modal');
     document.getElementById('forgot-form').style.display     = '';
     document.getElementById('forgot-intro').style.display    = '';
     document.getElementById('forgot-no-email').style.display = 'none';
@@ -9686,7 +9914,7 @@
     } catch (_) { /* si falla el chequeo, dejamos el formulario normal */ }
   }
   function closeForgotModal() {
-    document.getElementById('forgot-modal').style.display = 'none';
+    _ovHide('forgot-modal');
   }
   function closeForgotModalOverlay(e) {
     if (e.target === document.getElementById('forgot-modal')) closeForgotModal();
@@ -9726,10 +9954,10 @@
     hideAlert('reset-success');
     document.getElementById('reset-new').value     = '';
     document.getElementById('reset-confirm').value = '';
-    document.getElementById('reset-modal').style.display = 'flex';
+    _ovShow('reset-modal');
   }
   function closeResetModal() {
-    document.getElementById('reset-modal').style.display = 'none';
+    _ovHide('reset-modal');
     _resetToken = null;
     // Remove token from URL without reloading
     const url = new URL(window.location.href);
