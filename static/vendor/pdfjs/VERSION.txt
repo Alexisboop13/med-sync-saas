@@ -1,0 +1,4 @@
+pdfjs-dist 4.10.38 (legacy build) — https://github.com/mozilla/pdf.js — Apache-2.0 (LICENSE).
+Fuentes en standard_fonts/: licencias LICENSE_FOXIT y LICENSE_LIBERATION.
+Archivos .mjs renombrados a .js para servirlos con tipo JavaScript. Solo los usa el visor de PDF de Expedientes (carga diferida).
+Integridad del paquete npm: sha512-/Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==

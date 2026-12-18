@@ -56,13 +56,16 @@ app.add_middleware(
 # por eso script-src/style-src necesitan 'unsafe-inline' por ahora — mejora
 # pendiente: mover a nonces o hashes. font-src necesita data: porque el CSS
 # de FullCalendar empaqueta su fuente de iconos como data: URI inline.
+# img-src blob: y worker-src 'self' existen solo por el visor de archivos de
+# Expedientes (fotos ya descifradas en memoria y el worker de PDF.js). Ver CLAUDE.md.
 _CSP = (
     "default-src 'self'; "
     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-    "img-src 'self' data:; "
+    "img-src 'self' data: blob:; "    # blob: solo para el visor de archivos de Expedientes
     "font-src 'self' data:; "
     "connect-src 'self'; "
+    "worker-src 'self'; "             # worker de PDF.js (static/vendor/pdfjs), solo el visor de PDF
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
     "form-action 'self'; "
