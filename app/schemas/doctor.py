@@ -8,15 +8,36 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
 class TimeSlot(BaseModel):
-    start: str = Field(..., pattern=r"^\d{2}:\d{2}$", examples=["09:00"])
-    end: str = Field(..., pattern=r"^\d{2}:\d{2}$", examples=["13:00"])
+    start: str = Field(..., examples=["09:00"])
+    end: str = Field(..., examples=["13:00"])
 
     @model_validator(mode="after")
     def end_after_start(self) -> "TimeSlot":
+        for v in (self.start, self.end):
+            if not _HHMM.match(v):
+                raise ValueError(f"La hora {v!r} no es válida; usa HH:MM (por ejemplo 09:00).")
         if self.end <= self.start:
-            raise ValueError(f"end '{self.end}' must be after start '{self.start}'")
+            raise ValueError(f"El bloque {self.start}–{self.end} termina antes de empezar.")
         return self
+
+
+_DAY_NAME_ES = {"mon": "lunes", "tue": "martes", "wed": "miércoles", "thu": "jueves",
+                "fri": "viernes", "sat": "sábado", "sun": "domingo"}
+
+
+def _check_no_overlap(day: str, slots: List[Dict[str, str]]) -> None:
+    """Dos bloques del mismo día no pueden encimarse (9–14 y 13–19 = error)."""
+    ordered = sorted(slots, key=lambda s: s["start"])
+    for a, b in zip(ordered, ordered[1:]):
+        if b["start"] < a["end"]:
+            raise ValueError(
+                f"El {_DAY_NAME_ES.get(day, day)} tiene bloques que se enciman: "
+                f"{a['start']}–{a['end']} y {b['start']}–{b['end']}."
+            )
 
 
 _VALID_DAYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
@@ -54,6 +75,7 @@ def _validate_working_hours(v: Any) -> Dict[str, List[Dict[str, str]]]:
             raise ValueError(f"working_hours['{day}'] must be a list")
         for slot in slots:
             TimeSlot(**slot)
+        _check_no_overlap(day, slots)
     return v
 
 
@@ -77,7 +99,8 @@ def _normalize_working_hours_input(v: Any) -> Optional[Dict[str, List[Dict[str, 
             s = _parse_time_slot(slot)
             TimeSlot(**s)
             parsed.append(s)
-        normalized[abbr] = parsed
+        _check_no_overlap(abbr, parsed)
+        normalized[abbr] = sorted(parsed, key=lambda x: x["start"])
     return normalized
 
 

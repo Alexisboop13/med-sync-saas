@@ -255,7 +255,7 @@ async def update_working_hours(
     if current_user.role == Role.DOCTOR and doctor.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Doctors can only update their own working hours.",
+            detail="Solo puedes cambiar tu propio horario.",
         )
 
     if body.working_hours is not None:

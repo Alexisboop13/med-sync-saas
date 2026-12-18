@@ -2462,6 +2462,63 @@
 
     /* Completar consulta */
     .cn-card { max-width: 560px; }
+    /* ── Horario del doctor ── */
+    .wh-card { max-width: 620px; }
+    .wh-sub { color: var(--gray-600); font-size: var(--fs-small, .85rem); margin: 0 0 var(--sp-3, .75rem); }
+    .wh-tools { display: flex; justify-content: flex-end; margin-bottom: var(--sp-2, .5rem); }
+    .wh-days { display: flex; flex-direction: column; gap: var(--sp-2, .5rem); }
+    .wh-day { border: 1px solid var(--gray-200); border-radius: 12px; padding: .7rem .85rem; background: var(--white); }
+    .wh-day.has-error { border-color: var(--red); }
+    .wh-day-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 36px; }
+    .wh-day-name { font-weight: 700; color: var(--gray-800); }
+    .wh-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .9rem; color: var(--gray-600); user-select: none; }
+    .wh-switch input { width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; margin: 0; }
+    .wh-blocks { display: flex; flex-direction: column; gap: .45rem; margin-top: .55rem; }
+    .wh-block { display: flex; align-items: center; gap: .5rem; }
+    .wh-block input[type="time"] { flex: 1 1 0; min-width: 0; max-width: 150px; padding: .45rem .6rem; min-height: 40px; }
+    .wh-block .wh-to { color: var(--gray-500); font-size: .85rem; }
+    .wh-del { border: 0; background: none; color: var(--gray-500); width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 1rem; flex: none; }
+    .wh-del:hover { background: var(--gray-100); color: var(--red); }
+    .wh-add { margin-top: .45rem; border: 0; background: none; color: var(--blue); font-weight: 600; font-size: .88rem; padding: .35rem 0; cursor: pointer; min-height: 36px; }
+    .wh-off-msg { display: none; margin: .35rem 0 0; color: var(--gray-500); font-size: .88rem; }
+    .wh-day.is-off .wh-blocks, .wh-day.is-off .wh-add { display: none; }
+    .wh-day.is-off .wh-off-msg { display: block; }
+    .wh-day-error { margin: .35rem 0 0; min-height: 0; font-size: .85rem; }
+    .wh-day-error:empty { display: none; }
+    .wh-actions { display: flex; gap: .6rem; justify-content: flex-end; margin-top: var(--sp-4, 1rem); }
+    .doc-wh-sum { display: block; margin-top: 2px; font-size: .8rem; color: var(--gray-500); }
+    .doc-actions { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; }
+    @media (max-width: 639.98px) {
+      .wh-block input[type="time"] { max-width: none; font-size: 16px; padding: .45rem .5rem; }
+      /* En el celular el reloj del navegador ocupa espacio y corta "a. m."; al tocar se abre el selector igual */
+      .wh-block input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+      .wh-block { gap: .35rem; }
+      .wh-del { width: 36px; }
+      .wh-actions { position: sticky; bottom: 0; background: var(--white); padding: .75rem 0 calc(.25rem + env(safe-area-inset-bottom, 0px)); margin-top: .5rem; }
+      .wh-actions .btn { flex: 1; min-height: 48px; justify-content: center; }
+      /* Doctores en tarjetas: los botones quedan siempre a la vista */
+      #doctors-table thead { display: none; }
+      #doctors-table, #doctors-table tbody { display: block; }
+      #doctors-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .85rem 1rem; border-bottom: 1px solid var(--gray-200); }
+      #doctors-table td { display: block; border: 0; padding: 0; }
+      #doctors-table td.doc-c-avatar { width: auto !important; }
+      #doctors-table td.doc-c-name { flex: 1 1 0; min-width: 0; font-weight: 600; }
+      #doctors-table td.doc-c-spec { order: 3; flex-basis: 100%; color: var(--gray-600); font-size: .88rem; padding-left: calc(36px + .75rem); }
+      #doctors-table td.doc-c-state { order: 2; }
+      #doctors-table td.doc-c-actions { order: 4; flex-basis: 100%; }
+      #doctors-table .doc-actions { justify-content: stretch; margin-top: .4rem; }
+      #doctors-table .doc-actions .btn { flex: 1; min-height: 44px; justify-content: center; }
+      #doctors-table tr td[colspan] { flex-basis: 100%; }
+      /* Usuarios en tarjetas: nombre y rol arriba, correo abajo */
+      #users-table thead { display: none; }
+      #users-table, #users-table tbody { display: block; }
+      #users-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .75rem; padding: .8rem 1rem; border-bottom: 1px solid var(--gray-200); }
+      #users-table td { display: block; border: 0; padding: 0; }
+      #users-table td:nth-child(1) { flex: 1 1 0; min-width: 0; font-weight: 600; }
+      #users-table td:nth-child(2) { order: 3; flex-basis: 100%; color: var(--gray-600); font-size: .88rem; overflow-wrap: anywhere; }
+      #users-table td:nth-child(3) { order: 2; }
+      #users-table tr td[colspan] { flex-basis: 100%; }
+    }
     .cn-sub { margin-top: 2px; font-size: var(--fs-small); color: var(--gray-600); }
     .cn-prev { background: var(--gray-50, #f8fafc); border: 1px solid var(--gray-200); border-radius: 10px;
                padding: var(--sp-3); margin-bottom: var(--sp-4); }
@@ -3304,7 +3361,7 @@
             </svg>
             Gestión de Doctores
           </h2>
-          <button class="btn btn-success btn-sm" onclick="openDoctorModal()">
+          <button class="btn btn-success btn-sm" id="doc-add-btn" onclick="openDoctorModal()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
@@ -3313,14 +3370,14 @@
         </div>
         <div id="doctors-error" class="alert alert-error" style="margin:1rem 1rem 0;"></div>
         <div class="table-wrap">
-          <table>
+          <table id="doctors-table">
             <thead>
               <tr>
                 <th style="width:52px;"></th>
                 <th>Nombre</th>
                 <th>Especialidad</th>
                 <th>Estado</th>
-                <th style="width:90px;"></th>
+                <th style="width:200px;"></th>
               </tr>
             </thead>
             <tbody id="doctors-body">
@@ -3329,7 +3386,7 @@
           </table>
         </div>
       </div>
-      <div class="card" style="margin-top:1rem;">
+      <div class="card" id="users-card" style="margin-top:1rem;">
         <div class="card-header">
           <h2>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3342,7 +3399,7 @@
         <div id="users-error" class="alert alert-error" style="margin:1rem 1rem 0;"></div>
         <div id="users-success" class="alert alert-success" style="margin:1rem 1rem 0;"></div>
         <div class="table-wrap">
-          <table>
+          <table id="users-table">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -4016,6 +4073,28 @@
 </div>
 
 <!-- ═══ MODAL: Cambiar Contraseña ═══ -->
+<!-- ── Horario del doctor ── -->
+<div id="wh-modal" class="modal-overlay" style="display:none;" onclick="closeWhModalOverlay(event)">
+  <div class="modal-card wh-card" role="dialog" aria-modal="true" aria-labelledby="wh-title">
+    <div class="modal-header">
+      <h3 id="wh-title">Horario de consulta</h3>
+      <button class="modal-close" onclick="closeWhModal()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="wh-sub" id="wh-sub"></p>
+      <div id="wh-error" class="alert alert-error"></div>
+      <div class="wh-tools">
+        <button type="button" class="btn btn-outline btn-sm" onclick="_whCopyMonday()">Copiar el lunes a martes–viernes</button>
+      </div>
+      <div id="wh-days" class="wh-days"></div>
+      <div class="wh-actions">
+        <button type="button" class="btn btn-outline" onclick="closeWhModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="wh-save-btn" onclick="saveWorkingHours()">Guardar horario</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="pwd-modal" class="modal-overlay" style="display:none;" onclick="closePwdModalOverlay(event)">
   <div class="modal-card" style="max-width:400px;">
     <div class="modal-header">
@@ -6342,7 +6421,8 @@
       _populateExpPatientSelect();
     }
     if (tabId === 'tab-doctores') {
-      loadUsers();
+      loadDoctors();                                // el dueño y cada doctor (para su horario)
+      if (userRole() === 'owner') loadUsers();      // usuarios: solo el dueño
     }
     if (tabId === 'tab-configuracion') {
       // Estadísticas, Ubicaciones y Planes viven como sub-secciones aquí dentro;
@@ -6354,7 +6434,8 @@
     const fab = document.getElementById('fab-new-patient');
     const cfg = FAB_CONFIG[tabId];
     const isAssistantUser = userRole() === 'assistant';
-    const hideFabForAssistant = isAssistantUser && tabId === 'tab-expedientes';
+    const hideFabForAssistant = (isAssistantUser && tabId === 'tab-expedientes')
+      || (tabId === 'tab-doctores' && userRole() !== 'owner');   // solo el dueño agrega doctores
     if (cfg && !hideFabForAssistant) {
       fab.title = cfg.title;
       fab.setAttribute('aria-label', cfg.label);
@@ -6427,7 +6508,8 @@
     document.getElementById('dashboard-page').style.display = 'block';
     document.getElementById('navbar-email').textContent = email() || '';
     const isOwner = userRole() === 'owner';
-    document.getElementById('tab-btn-doctores').style.display      = isOwner ? '' : 'none';
+    // Doctores: el dueño administra a todos; un doctor entra para ver y cambiar su propio horario.
+    document.getElementById('tab-btn-doctores').style.display      = (isOwner || userRole() === 'doctor') ? '' : 'none';
     document.getElementById('tab-btn-configuracion').style.display = isOwner ? '' : 'none';
     _loadCurrentUser();
     switchTab('tab-inicio');
@@ -6925,6 +7007,11 @@
   // ── Doctors ───────────────────────────────────────────────────────────
   async function loadDoctors() {
     hideAlert('doctors-error');
+    const ownerView = userRole() === 'owner';
+    const addBtn = document.getElementById('doc-add-btn');
+    if (addBtn) addBtn.style.display = ownerView ? '' : 'none';
+    const usersCard = document.getElementById('users-card');
+    if (usersCard) usersCard.style.display = ownerView ? '' : 'none';
     const tbody = document.getElementById('doctors-body');
     _listBusy(tbody, _skRows(3, 5));
 
@@ -6955,18 +7042,235 @@
         const estado = d.is_accepting_patients
           ? `<span class="badge badge-green">Activo</span>`
           : `<span class="badge badge-red">Inactivo</span>`;
+        const isOwner = userRole() === 'owner';
+        const isMine  = String(d.user_id) === String(jwtPayload(token() || '').sub || '');
+        const actions = [
+          (isOwner || isMine) ? `<button class="btn btn-outline btn-sm" onclick="openWhModal('${d.id}')">Horario</button>` : '',
+          isOwner ? `<button class="btn btn-outline btn-sm" onclick="openDoctorModal('${d.id}')">Editar</button>` : '',
+        ].join('');
         return `<tr data-id="${d.id}">
-          <td style="width:52px;text-align:center;">${avatar}</td>
-          <td>${_escHtml(nameLabel)}</td>
-          <td>${_escHtml(d.specialty || '—')}</td>
-          <td>${estado}</td>
-          <td><button class="btn btn-outline btn-sm" onclick="openDoctorModal('${d.id}')">Editar</button></td>
+          <td class="doc-c-avatar" style="width:52px;text-align:center;">${avatar}</td>
+          <td class="doc-c-name">${_escHtml(nameLabel)}<span class="doc-wh-sum">${_escHtml(_whSummary(d.working_hours))}</span></td>
+          <td class="doc-c-spec">${_escHtml(d.specialty || '—')}</td>
+          <td class="doc-c-state">${estado}</td>
+          <td class="doc-c-actions"><div class="doc-actions">${actions}</div></td>
         </tr>`;
       }).join(''));
     } catch (err) {
       if (tbody.dataset.loaded === '1') { _listFail(tbody, '', err.message || 'No se pudieron actualizar los doctores.'); return; }
       tbody.innerHTML = '';
       showAlert('doctors-error', err.message || 'No se pudieron cargar los doctores.');
+    }
+  }
+
+  // ── Horario del doctor ──────────────────────────────────────────────────
+  // Cada día: "Atiende" sí/no y uno o más bloques (p. ej. 9–14 y 16–19).
+  // Lo cambia el dueño (a cualquier doctor) o el propio doctor; el backend lo exige igual.
+  const _WH_DAYS = [['mon', 'Lunes'], ['tue', 'Martes'], ['wed', 'Miércoles'], ['thu', 'Jueves'],
+                    ['fri', 'Viernes'], ['sat', 'Sábado'], ['sun', 'Domingo']];
+  const _WH_SHORT = { mon: 'Lun', tue: 'Mar', wed: 'Mié', thu: 'Jue', fri: 'Vie', sat: 'Sáb', sun: 'Dom' };
+  let _whDoctorId = null;
+
+  // "Lun–Vie 09:00–14:00, 16:00–19:00 · Sáb 10:00–13:00" (días seguidos con el mismo horario se juntan)
+  function _whSummary(wh) {
+    wh = wh || {};
+    const key = d => (wh[d] || []).map(b => `${b.start}–${b.end}`).join(', ');
+    const parts = [];
+    let i = 0;
+    while (i < 7) {
+      const d = _WH_DAYS[i][0], k = key(d);
+      let j = i;
+      while (j + 1 < 7 && key(_WH_DAYS[j + 1][0]) === k) j++;
+      if (k) parts.push(`${_WH_SHORT[d]}${j > i ? '–' + _WH_SHORT[_WH_DAYS[j][0]] : ''} ${k}`);
+      i = j + 1;
+    }
+    return parts.length ? parts.join(' · ') : 'Sin horario de consulta';
+  }
+
+  function _whBlockHtml(day, label, b, idx) {
+    return `<div class="wh-block">
+      <input type="time" class="wh-start" step="900" value="${_escHtml(b.start || '')}" aria-label="${label}, inicio del bloque ${idx + 1}">
+      <span class="wh-to">a</span>
+      <input type="time" class="wh-end" step="900" value="${_escHtml(b.end || '')}" aria-label="${label}, fin del bloque ${idx + 1}">
+      <button type="button" class="wh-del" onclick="_whDel(this)" aria-label="Quitar este bloque" title="Quitar bloque">✕</button>
+    </div>`;
+  }
+
+  function _whRender(wh) {
+    document.getElementById('wh-days').innerHTML = _WH_DAYS.map(([d, label]) => {
+      const blocks = (wh && wh[d]) || [];
+      const on = blocks.length > 0;
+      return `<section class="wh-day${on ? '' : ' is-off'}" data-day="${d}" aria-label="${label}">
+        <div class="wh-day-head">
+          <span class="wh-day-name">${label}</span>
+          <label class="wh-switch"><input type="checkbox" class="wh-on"${on ? ' checked' : ''} onchange="_whToggle('${d}', this.checked)"> Atiende</label>
+        </div>
+        <div class="wh-blocks">${blocks.map((b, i) => _whBlockHtml(d, label, b, i)).join('')}</div>
+        <button type="button" class="wh-add" onclick="_whAdd('${d}')">+ Agregar bloque</button>
+        <p class="wh-off-msg">Sin consulta</p>
+        <p class="fb-field-error wh-day-error" id="wh-err-${d}" role="alert"></p>
+      </section>`;
+    }).join('');
+  }
+
+  // Al corregir un día se quita su aviso (se vuelve a revisar al guardar).
+  function _whClearErr(sec) {
+    if (!sec) return;
+    sec.classList.remove('has-error');
+    document.getElementById(`wh-err-${sec.dataset.day}`).textContent = '';
+  }
+  document.addEventListener('input', e => {
+    if (e.target.closest) _whClearErr(e.target.closest('#wh-days .wh-day'));
+  });
+
+  function _whSection(d) { return document.querySelector(`#wh-days .wh-day[data-day="${d}"]`); }
+  function _whLabel(d) { return (_WH_DAYS.find(x => x[0] === d) || [d, d])[1]; }
+
+  function _whAdd(d, block) {
+    const sec = _whSection(d);
+    const list = sec.querySelector('.wh-blocks');
+    const n = list.children.length;
+    // Un bloque nuevo empieza donde terminó el anterior (+1 h), o 9–14 si es el primero.
+    let b = block;
+    if (!b) {
+      const last = list.lastElementChild;
+      const end = last ? last.querySelector('.wh-end').value : '';
+      if (end && end < '22:00') {
+        const [h, m] = end.split(':').map(Number);
+        const pad = x => String(x).padStart(2, '0');
+        b = { start: `${pad(Math.min(h + 1, 22))}:${pad(m)}`, end: `${pad(Math.min(h + 4, 23))}:${pad(m)}` };
+      } else {
+        b = n ? { start: '', end: '' } : { start: '09:00', end: '14:00' };
+      }
+    }
+    list.insertAdjacentHTML('beforeend', _whBlockHtml(d, _whLabel(d), b, n));
+    _whClearErr(sec);
+    sec.classList.remove('is-off');
+    sec.querySelector('.wh-on').checked = true;
+  }
+
+  function _whDel(btn) {
+    const sec = btn.closest('.wh-day');
+    btn.closest('.wh-block').remove();
+    _whClearErr(sec);
+    if (!sec.querySelector('.wh-block')) {      // sin bloques = sin consulta ese día
+      sec.classList.add('is-off');
+      sec.querySelector('.wh-on').checked = false;
+    }
+  }
+
+  function _whToggle(d, on) {
+    const sec = _whSection(d);
+    sec.classList.toggle('is-off', !on);
+    if (on && !sec.querySelector('.wh-block')) _whAdd(d);
+    document.getElementById(`wh-err-${d}`).textContent = '';
+    sec.classList.remove('has-error');
+  }
+
+  function _whCopyMonday() {
+    const mon = _whRead().mon || [];
+    ['tue', 'wed', 'thu', 'fri'].forEach(d => {
+      const sec = _whSection(d);
+      sec.querySelector('.wh-blocks').innerHTML = '';
+      if (mon.length) mon.forEach(b => _whAdd(d, b));
+      else { sec.classList.add('is-off'); sec.querySelector('.wh-on').checked = false; }
+    });
+    showToast('Se copió el horario del lunes a martes–viernes. Falta guardar.', 'info');
+  }
+
+  // Lee el formulario: { mon: [{start, end}], ..., sun: [] } (día apagado = [])
+  function _whRead() {
+    const out = {};
+    _WH_DAYS.forEach(([d]) => {
+      const sec = _whSection(d);
+      out[d] = sec.querySelector('.wh-on').checked
+        ? [...sec.querySelectorAll('.wh-block')].map(el => ({
+            start: el.querySelector('.wh-start').value, end: el.querySelector('.wh-end').value }))
+        : [];
+    });
+    return out;
+  }
+
+  function validateWorkingHours(wh) {
+    const errors = {};
+    _WH_DAYS.forEach(([d]) => {
+      const blocks = wh[d] || [];
+      for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (!b.start || !b.end) { errors[d] = `Completa la hora de inicio y de fin del bloque ${i + 1}.`; return; }
+        if (b.end <= b.start) { errors[d] = `El bloque ${b.start}–${b.end} termina antes de empezar.`; return; }
+      }
+      const sorted = [...blocks].sort((a, b) => a.start.localeCompare(b.start));
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i].start < sorted[i - 1].end) {
+          errors[d] = `Los bloques ${sorted[i - 1].start}–${sorted[i - 1].end} y ${sorted[i].start}–${sorted[i].end} se enciman.`;
+          return;
+        }
+      }
+    });
+    return errors;
+  }
+
+  function _whRenderErrors(errors) {
+    _WH_DAYS.forEach(([d]) => {
+      document.getElementById(`wh-err-${d}`).textContent = errors[d] || '';
+      _whSection(d).classList.toggle('has-error', !!errors[d]);
+    });
+  }
+
+  function openWhModal(doctorId) {
+    const d = _doctorMap[doctorId];
+    if (!d) return;
+    _whDoctorId = doctorId;
+    hideAlert('wh-error');
+    const name = d.full_name ? `${d.title || 'Dr.'} ${d.full_name}` : 'el doctor';
+    document.getElementById('wh-sub').textContent =
+      `${name}. Marca los días que atiende y sus horas; puedes poner más de un bloque por día (por ejemplo 9 a 14 y 16 a 19).`;
+    _whRender(d.working_hours || {});
+    _whRenderErrors({});
+    _ovShow('wh-modal');
+    const first = document.querySelector('#wh-days .wh-on');
+    if (first) first.focus();
+  }
+
+  function closeWhModal() { _ovHide('wh-modal'); }
+  function closeWhModalOverlay(e) { if (e.target === document.getElementById('wh-modal')) closeWhModal(); }
+
+  async function saveWorkingHours() {
+    hideAlert('wh-error');
+    const wh = _whRead();
+    const errors = validateWorkingHours(wh);
+    _whRenderErrors(errors);
+    if (Object.keys(errors).length) {
+      const firstBad = _WH_DAYS.find(([d]) => errors[d]);
+      if (firstBad) _whSection(firstBad[0]).scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (!Object.values(wh).some(b => b.length)) {
+      const ok = await uiConfirm('Así no se le podrán agendar citas a este doctor.',
+        { title: '¿Dejarlo sin días de consulta?', okText: 'Guardar así', cancelText: 'Volver' });
+      if (!ok) return;
+    }
+    const btn = document.getElementById('wh-save-btn');
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      const res = await fetch(`${API}/api/v1/doctors/${_whDoctorId}/working-hours`, {
+        method: 'PUT', headers: authHeaders(), body: JSON.stringify({ working_hours: wh }),
+      });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(_apiErrMsg(err, `No se pudo guardar el horario (error ${res.status}).`));
+      }
+      const updated = await res.json();
+      _doctorMap[updated.id] = updated;
+      closeWhModal();
+      showToast('Horario guardado.', 'success');
+      loadDoctors();
+    } catch (err) {
+      showAlert('wh-error', err.message || 'No se pudo guardar el horario.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Guardar horario';
     }
   }
 
@@ -7382,7 +7686,7 @@
 
   function _apiErrMsg(err, fallback) {
     if (!err.detail) return fallback;
-    if (Array.isArray(err.detail)) return err.detail.map(d => d.msg || JSON.stringify(d)).join(', ');
+    if (Array.isArray(err.detail)) return err.detail.map(d => String(d.msg || JSON.stringify(d)).replace(/^Value error, /, '')).join(', ');
     return String(err.detail);
   }
 
@@ -9214,11 +9518,40 @@
     const hint  = document.getElementById('exp-pdf-hint');
     input.disabled = !_fileLimits.enabled;
     hint.textContent = _fileLimits.enabled
-      ? `PDF o imagen (JPG, PNG) · máximo ${_fileLimits.max_mb} MB. Radiografías y fotos intraorales también.`
+      ? `PDF o imagen (JPG, PNG) · máximo ${_fileLimits.max_mb} MB. Las fotos se reducen solas antes de subir.`
       : 'La subida de archivos aún no está activa; guarda las notas y adjunta el archivo después.';
   }
 
   const _EXP_FILE_RE = /\.(pdf|jpe?g|png)$/i;
+  // Fotos (JPG/PNG): el navegador las reduce a máximo 2000 px por lado y las guarda
+  // como JPG al 85 % antes de subirlas, así una foto del celular no pasa de 5 MB.
+  // De paso se quitan los metadatos (por ejemplo la ubicación). Los PDF se suben tal cual.
+  function _isImageFile(f) { return /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name); }
+  function _isPdfFile(f)   { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name); }
+  function _mb(bytes) { return (bytes / 1048576).toFixed(1); }
+  async function _shrinkImage(file, maxSide = 2000, quality = 0.85) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch (_) { throw new Error('No se pudo leer la imagen. Prueba con otra foto o súbela como PDF.'); }
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);   // un PNG transparente queda con fondo blanco
+    g.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const limit = _fileLimits.max_mb * 1048576;
+    let blob = null;
+    for (const q of [quality, 0.75, 0.6]) {             // casi siempre basta con 0.85
+      blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
+      if (blob && blob.size <= limit) break;
+    }
+    if (!blob) throw new Error('No se pudo preparar la imagen.');
+    const name = (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() });
+  }
+
   function validateExpedienteForm(data) {
     const errors = {};
     if (!data.patientId) errors.patient = 'Selecciona un paciente.';
@@ -9226,8 +9559,9 @@
     if (data.file) {
       const okType = ['application/pdf', 'image/jpeg', 'image/png'].includes(data.file.type) || _EXP_FILE_RE.test(data.file.name);
       if (!okType) errors.pdf = 'Solo se aceptan archivos PDF, JPG o PNG.';
-      else if (data.file.size > _fileLimits.max_mb * 1024 * 1024)
-        errors.pdf = `El archivo pesa ${(data.file.size / 1048576).toFixed(1)} MB; el máximo es ${_fileLimits.max_mb} MB.`;
+      // Las fotos se reducen antes de subir; el límite se revisa después. Los PDF van tal cual.
+      else if (_isPdfFile(data.file) && data.file.size > _fileLimits.max_mb * 1024 * 1024)
+        errors.pdf = `El PDF pesa ${_mb(data.file.size)} MB y el máximo es ${_fileLimits.max_mb} MB. Puedes subirlo como foto o comprimirlo antes.`;
     }
     return errors;
   }
@@ -9266,11 +9600,33 @@
     const patientId = document.getElementById('exp-patient').value;
     const doctorId  = document.getElementById('exp-doctor').value;
     const notes     = document.getElementById('exp-notes').value.trim();
-    const pdfFile   = document.getElementById('exp-pdf').files[0];
+    let   pdfFile   = document.getElementById('exp-pdf').files[0];
 
     const errors = validateExpedienteForm({ patientId, doctorId, file: pdfFile });
     _renderExpErrors(errors);
     if (Object.keys(errors).length > 0) { setLoading('exp-submit-btn', false); return; }
+
+    // Foto: se reduce antes de crear el expediente (si falla, no se crea nada).
+    let shrinkNote = '';
+    if (pdfFile && _isImageFile(pdfFile)) {
+      const hint = document.getElementById('exp-pdf-hint');
+      const prevHint = hint ? hint.textContent : '';
+      if (hint) hint.textContent = 'Preparando la foto…';
+      try {
+        const before = pdfFile.size;
+        pdfFile = await _shrinkImage(pdfFile);
+        if (pdfFile.size > _fileLimits.max_mb * 1048576) {
+          throw new Error(`La foto sigue pesando ${_mb(pdfFile.size)} MB aunque se redujo; el máximo es ${_fileLimits.max_mb} MB.`);
+        }
+        shrinkNote = ` Foto reducida de ${_mb(before)} MB a ${_mb(pdfFile.size)} MB.`;
+      } catch (err) {
+        _renderExpErrors({ pdf: err.message });
+        setLoading('exp-submit-btn', false);
+        return;
+      } finally {
+        if (hint) hint.textContent = prevHint;
+      }
+    }
 
     try {
       const res = await fetch(`${API}/api/v1/medical-records`, {
@@ -9309,7 +9665,7 @@
         }
       }
 
-      showAlert('exp-modal-success', 'Expediente guardado exitosamente.', 'success');
+      showAlert('exp-modal-success', 'Expediente guardado exitosamente.' + shrinkNote, 'success');
       document.getElementById('exp-form').reset();
       // Refresh list if the same patient is selected in the tab
       const tabSel = document.getElementById('exp-patient-select');
