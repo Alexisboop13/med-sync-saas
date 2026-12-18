@@ -168,6 +168,14 @@ async def login(request: Request, ...):
 - En desarrollo: se agregan los `_DEV_ORIGINS` de `main.py` automáticamente.
 - `null` (file://) solo en desarrollo. Nunca en producción.
 
+### CSP (Content-Security-Policy)
+
+Definida en `_CSP` de `app/main.py`. Dos excepciones aprobadas, ambas **solo por el visor de archivos de Expedientes**:
+- `img-src` permite `blob:`: el visor muestra fotos que ya se descargaron (con el token) y se descifraron en memoria.
+- `worker-src 'self'`: el worker de PDF.js, servido desde `static/vendor/pdfjs/`.
+
+No ampliar la CSP más allá de esto (otros orígenes, `unsafe-eval`, `blob:` en otras directivas) sin aprobación. Probar siempre con la CSP activa: las pruebas con `bypass_csp=True` no detectan estos bloqueos (así se nos pasó que las fotos no se veían).
+
 ### Roles y RBAC
 
 Jerarquía: `OWNER` > `DOCTOR` > `ASSISTANT`.
@@ -265,6 +273,12 @@ Mobile-first con CSS custom properties para breakpoints. Nunca estilos inline en
 ```
 
 **Excepción aprobada — color por doctor (`--ev`)**: el color de cada doctor sale de los datos, así que el JS lo pasa como variable CSS en línea (`style="--ev:#…"`) y nada más. Solo en las tarjetas de cita del calendario (`.fc-cal-event`, desde `eventContent`) y en los chips del filtro por doctor (`.doc-filter-pill`, desde `_renderCalDoctorFilter`). Todo el estilo (fondo pastel, texto, franja) vive en el CSS que lee `var(--ev)`. No usar esta excepción para otras propiedades ni otros componentes.
+
+**Excepción aprobada — PDF.js (visor de PDF de Expedientes)**: la regla de "sin frameworks/bibliotecas" sigue igual; la única excepción es PDF.js (`pdfjs-dist` 4.10.38, legacy build, Apache-2.0), y solo para mostrar los PDF de los expedientes dentro del visor de la app.
+- Vive copiado en `static/vendor/pdfjs/` (`pdf.min.js`, `pdf.worker.min.js`, `standard_fonts/`, `LICENSE`, `VERSION.txt`). Nunca desde un CDN.
+- Carga diferida: se importa con `import()` la primera vez que alguien abre un PDF (`_loadPdfjs()` en `index.html`); no se carga al abrir la app.
+- Se usa con `isEvalSupported: false` (la CSP no permite `unsafe-eval`).
+- No usarlo para nada más (miniaturas, otros módulos, etc.) sin aprobación. Para actualizarlo: misma versión legacy, verificar la integridad contra `npm view pdfjs-dist@<versión> dist.integrity` y anotarla en `VERSION.txt`.
 
 ### Validación de formularios
 
@@ -530,6 +544,7 @@ async def get_patient(...):
 - [ ] Modales cierran con overlay, ESC, y botón explícito.
 - [ ] Sin estilos inline en JS (excepto animaciones dinámicas y la variable `--ev` del color por doctor en el calendario).
 - [ ] Sin `console.log` de datos sensibles (tokens, PII).
+- [ ] ¿Probaste con la CSP activa (sin `bypass_csp`), en Chrome y en WebKit (iPhone)?
 
 ### 📅 Calendar Agent
 - [ ] `_assert_no_overlap` llamado antes de crear o mover una cita.
