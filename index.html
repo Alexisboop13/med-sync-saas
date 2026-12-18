@@ -3281,7 +3281,7 @@
                 <th>Nombre</th>
                 <th>Especialidad</th>
                 <th>Estado</th>
-                <th style="width:90px;"></th>
+                <th style="width:200px;"></th>
               </tr>
             </thead>
             <tbody id="doctors-body">
@@ -6890,6 +6890,16 @@
     }).join('');
   }
 
+  // Al corregir un día se quita su aviso (se vuelve a revisar al guardar).
+  function _whClearErr(sec) {
+    if (!sec) return;
+    sec.classList.remove('has-error');
+    document.getElementById(`wh-err-${sec.dataset.day}`).textContent = '';
+  }
+  document.addEventListener('input', e => {
+    if (e.target.closest) _whClearErr(e.target.closest('#wh-days .wh-day'));
+  });
+
   function _whSection(d) { return document.querySelector(`#wh-days .wh-day[data-day="${d}"]`); }
   function _whLabel(d) { return (_WH_DAYS.find(x => x[0] === d) || [d, d])[1]; }
 
@@ -6911,6 +6921,7 @@
       }
     }
     list.insertAdjacentHTML('beforeend', _whBlockHtml(d, _whLabel(d), b, n));
+    _whClearErr(sec);
     sec.classList.remove('is-off');
     sec.querySelector('.wh-on').checked = true;
   }
@@ -6918,6 +6929,7 @@
   function _whDel(btn) {
     const sec = btn.closest('.wh-day');
     btn.closest('.wh-block').remove();
+    _whClearErr(sec);
     if (!sec.querySelector('.wh-block')) {      // sin bloques = sin consulta ese día
       sec.classList.add('is-off');
       sec.querySelector('.wh-on').checked = false;
