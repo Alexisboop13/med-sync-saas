@@ -2459,6 +2459,12 @@
 
     /* ══════════════ EXPEDIENTES, COMPLETAR CONSULTA Y DIÁLOGO PROPIO ══════════════ */
     .exp-file-hint { color: var(--gray-500, #6b7280); display: block; margin-top: 4px; font-size: var(--fs-small); }
+    .exp-file-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .exp-file-row input[type=file] { flex: 1 1 220px; min-width: 0; }
+    .exp-cam-input { display: none; }
+    .exp-cam-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+    .exp-cam-name { display: block; margin-top: 4px; font-size: var(--fs-small); color: var(--gray-700, #374151); }
+    .exp-cam-name:empty { display: none; }
 
     /* Completar consulta */
     .cn-card { max-width: 560px; }
@@ -4158,7 +4164,15 @@
         </div>
         <div class="form-group">
           <label for="exp-pdf">Archivo (opcional)</label>
-          <input type="file" id="exp-pdf" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+          <div class="exp-file-row">
+            <input type="file" id="exp-pdf" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" />
+            <button type="button" class="btn btn-secondary exp-cam-btn" id="exp-cam-btn" onclick="document.getElementById('exp-cam').click()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Tomar foto
+            </button>
+            <input type="file" id="exp-cam" class="exp-cam-input" accept="image/jpeg,image/*" capture="environment" tabindex="-1" aria-hidden="true" />
+          </div>
+          <small class="exp-cam-name" id="exp-cam-name"></small>
           <small class="exp-file-hint" id="exp-pdf-hint">PDF o imagen (JPG, PNG) · máximo 5 MB. Radiografías y fotos intraorales también.</small>
           <div class="fb-field-error" id="exp-pdf-error"></div>
         </div>
@@ -4664,6 +4678,10 @@
   // Mensajes del API que llegan en inglés → texto para el usuario.
   const API_MESSAGES_ES = {
     'Invalid credentials.': 'Correo o contraseña incorrectos.',
+    // Errores de red del navegador (Safari/Chrome en iPhone: 'Load failed'; Chrome: 'Failed to fetch'; Firefox: 'NetworkError…').
+    'Load failed': 'No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.',
+    'Failed to fetch': 'No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.',
+    'NetworkError when attempting to fetch resource.': 'No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo.',
   };
   function showAlert(id, msg, type = 'error') {
     const el = document.getElementById(id);
@@ -9517,24 +9535,45 @@
     const input = document.getElementById('exp-pdf');
     const hint  = document.getElementById('exp-pdf-hint');
     input.disabled = !_fileLimits.enabled;
+    document.getElementById('exp-cam-btn').disabled = !_fileLimits.enabled;
     hint.textContent = _fileLimits.enabled
-      ? `PDF o imagen (JPG, PNG) · máximo ${_fileLimits.max_mb} MB. Las fotos se reducen solas antes de subir.`
+      ? `PDF o foto (JPG, PNG, HEIC) · máximo ${_fileLimits.max_mb} MB. Las fotos se reducen solas antes de subir.`
       : 'La subida de archivos aún no está activa; guarda las notas y adjunta el archivo después.';
   }
 
-  const _EXP_FILE_RE = /\.(pdf|jpe?g|png)$/i;
+  const _EXP_FILE_RE = /\.(pdf|jpe?g|png|heic|heif)$/i;
+  const _PHOTO_UNREADABLE = 'No se pudo leer la foto. Si está en iCloud, ábrela primero en Fotos para descargarla, o toma una nueva.';
+  const _FILE_UNREADABLE  = 'No se pudo leer el archivo. Si está en iCloud, ábrelo primero en Archivos para descargarlo.';
   // Fotos (JPG/PNG): el navegador las reduce a máximo 2000 px por lado y las guarda
   // como JPG al 85 % antes de subirlas, así una foto del celular no pasa de 5 MB.
   // De paso se quitan los metadatos (por ejemplo la ubicación). Los PDF se suben tal cual.
-  function _isImageFile(f) { return /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name); }
+  // HEIC/HEIF (formato del iPhone) cuenta como foto: a veces llega sin tipo, solo con la extensión.
+  function _isImageFile(f) { return /^image\/(jpeg|png|heic|heif)$/.test(f.type) || /\.(jpe?g|png|heic|heif)$/i.test(f.name); }
   function _isPdfFile(f)   { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name); }
   function _mb(bytes) { return (bytes / 1048576).toFixed(1); }
+  // Lee la foto. Primero createImageBitmap; si el navegador no lo soporta para ese formato
+  // (pasa con HEIC en algunos Safari), lo intenta con <img>. Si ninguno puede, la foto no se
+  // pudo leer: formato sin soporte o foto de iCloud que no está descargada en el teléfono.
+  async function _decodeImage(file) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (_) { /* siguiente intento */ }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (!img.naturalWidth) throw new Error('vacía');
+      return img;
+    } catch (_) {
+      throw new Error(_PHOTO_UNREADABLE);
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+  }
   async function _shrinkImage(file, maxSide = 2000, quality = 0.85) {
-    let bmp;
-    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-    catch (_) { throw new Error('No se pudo leer la imagen. Prueba con otra foto o súbela como PDF.'); }
-    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-    const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    const bmp = await _decodeImage(file);
+    const bw = bmp.naturalWidth || bmp.width, bh = bmp.naturalHeight || bmp.height;
+    const scale = Math.min(1, maxSide / Math.max(bw, bh));
+    const w = Math.max(1, Math.round(bw * scale)), h = Math.max(1, Math.round(bh * scale));
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const g = canvas.getContext('2d');
@@ -9557,8 +9596,8 @@
     if (!data.patientId) errors.patient = 'Selecciona un paciente.';
     if (!data.doctorId)  errors.doctor  = 'Selecciona un doctor.';
     if (data.file) {
-      const okType = ['application/pdf', 'image/jpeg', 'image/png'].includes(data.file.type) || _EXP_FILE_RE.test(data.file.name);
-      if (!okType) errors.pdf = 'Solo se aceptan archivos PDF, JPG o PNG.';
+      const okType = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/heif'].includes(data.file.type) || _EXP_FILE_RE.test(data.file.name);
+      if (!okType) errors.pdf = 'Solo se aceptan archivos PDF o fotos (JPG, PNG o HEIC del iPhone).';
       // Las fotos se reducen antes de subir; el límite se revisa después. Los PDF van tal cual.
       else if (_isPdfFile(data.file) && data.file.size > _fileLimits.max_mb * 1024 * 1024)
         errors.pdf = `El PDF pesa ${_mb(data.file.size)} MB y el máximo es ${_fileLimits.max_mb} MB. Puedes subirlo como foto o comprimirlo antes.`;
@@ -9576,6 +9615,7 @@
     hideAlert('exp-modal-error');
     hideAlert('exp-modal-success');
     document.getElementById('exp-form').reset();
+    _expSetCamFile(null);
     _renderExpErrors({});
     _loadFileLimits();
     _populateExpPatientSelect();
@@ -9587,6 +9627,24 @@
     }
     _ovShow('exp-modal');
   }
+
+  // Foto tomada con la cámara: se guarda aparte; elegir un archivo la reemplaza y viceversa.
+  let _expCamFile = null;
+  function _expSetCamFile(f) {
+    _expCamFile = f || null;
+    document.getElementById('exp-cam-name').textContent = f ? `Foto de la cámara lista: ${f.name}` : '';
+  }
+  document.getElementById('exp-cam').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    document.getElementById('exp-pdf').value = '';
+    _expSetCamFile(f);
+    document.getElementById('exp-pdf-error').textContent = '';
+  });
+  document.getElementById('exp-pdf').addEventListener('change', (e) => {
+    if (e.target.files[0]) { _expSetCamFile(null); document.getElementById('exp-cam').value = ''; }
+    document.getElementById('exp-pdf-error').textContent = '';
+  });
 
   function closeExpModal() { _ovHide('exp-modal'); }
   function closeExpModalOverlay(e) { if (e.target === document.getElementById('exp-modal')) closeExpModal(); }
@@ -9600,7 +9658,7 @@
     const patientId = document.getElementById('exp-patient').value;
     const doctorId  = document.getElementById('exp-doctor').value;
     const notes     = document.getElementById('exp-notes').value.trim();
-    let   pdfFile   = document.getElementById('exp-pdf').files[0];
+    let   pdfFile   = document.getElementById('exp-pdf').files[0] || _expCamFile;
 
     const errors = validateExpedienteForm({ patientId, doctorId, file: pdfFile });
     _renderExpErrors(errors);
@@ -9625,6 +9683,19 @@
         return;
       } finally {
         if (hint) hint.textContent = prevHint;
+      }
+    }
+
+    // PDF: se lee completo antes de crear el expediente. Si el teléfono no lo tiene descargado
+    // (iCloud), se avisa aquí y no se crea nada; así la subida no falla después con el expediente ya hecho.
+    if (pdfFile && !_isImageFile(pdfFile)) {
+      try {
+        const buf = await pdfFile.arrayBuffer();
+        pdfFile = new File([buf], pdfFile.name || 'archivo.pdf', { type: pdfFile.type || 'application/pdf' });
+      } catch (_) {
+        _renderExpErrors({ pdf: _FILE_UNREADABLE });
+        setLoading('exp-submit-btn', false);
+        return;
       }
     }
 
@@ -9667,6 +9738,7 @@
 
       showAlert('exp-modal-success', 'Expediente guardado exitosamente.' + shrinkNote, 'success');
       document.getElementById('exp-form').reset();
+      _expSetCamFile(null);
       // Refresh list if the same patient is selected in the tab
       const tabSel = document.getElementById('exp-patient-select');
       if (tabSel && tabSel.value === patientId) loadExpedientes(patientId);
