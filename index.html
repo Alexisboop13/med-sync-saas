@@ -2535,6 +2535,12 @@
     .wh-card { max-width: 620px; }
     .wh-sub { color: var(--gray-600); font-size: var(--fs-small, .85rem); margin: 0 0 var(--sp-3, .75rem); }
     .wh-tools { display: flex; justify-content: flex-end; margin-bottom: var(--sp-2, .5rem); }
+    .cfg-field { margin-bottom: 1.25rem; }
+    .cfg-field label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .3rem; color: var(--gray-800); }
+    .cfg-field input { width: 100%; }
+    .cfg-help { font-size: .8rem; color: var(--gray-600); margin-bottom: .5rem; }
+    .cfg-opt { font-weight: 400; color: var(--gray-600); }
+    .fb-field-error:empty { display: none; }
     .wh-days { display: flex; flex-direction: column; gap: var(--sp-2, .5rem); }
     .wh-day { border: 1px solid var(--gray-200); border-radius: 12px; padding: .7rem .85rem; background: var(--white); }
     .wh-day.has-error { border-color: var(--red); }
@@ -3629,6 +3635,20 @@
           <div id="cfg-error"   class="alert alert-error"   style="margin-bottom:1rem;"></div>
           <div id="cfg-success" class="alert alert-success" style="margin-bottom:1rem;"></div>
           <form id="cfg-notify-form" onsubmit="saveClinicSettings(event)" novalidate>
+            <div class="form-group cfg-field">
+              <label for="cfg-phone">Teléfono del consultorio</label>
+              <p class="cfg-help">Tus pacientes lo ven en "Gestionar mi cita" para llamarte. 10 dígitos.</p>
+              <input id="cfg-phone" type="tel" inputmode="numeric" autocomplete="tel-national"
+                     placeholder="55 1234 5678" maxlength="16" aria-describedby="cfg-phone-err" />
+              <p class="fb-field-error" id="cfg-phone-err" role="alert"></p>
+            </div>
+            <div class="form-group cfg-field">
+              <label for="cfg-whatsapp">WhatsApp del consultorio <span class="cfg-opt">(opcional)</span></label>
+              <p class="cfg-help">Si lo dejas vacío, se usa el teléfono del consultorio.</p>
+              <input id="cfg-whatsapp" type="tel" inputmode="numeric" autocomplete="off"
+                     placeholder="55 1234 5678" maxlength="16" aria-describedby="cfg-whatsapp-err" />
+              <p class="fb-field-error" id="cfg-whatsapp-err" role="alert"></p>
+            </div>
             <div class="form-group" style="margin-bottom:1.25rem;">
               <label for="cfg-notify-email" style="display:block;font-size:.875rem;font-weight:600;margin-bottom:.4rem;color:var(--gray-800);">
                 Email de notificaciones de reagendado
@@ -3642,7 +3662,9 @@
                 placeholder="notificaciones@tuclinica.com"
                 autocomplete="off"
                 style="width:100%;"
+                aria-describedby="cfg-notify-email-err"
               />
+              <p class="fb-field-error" id="cfg-notify-email-err" role="alert"></p>
             </div>
             <button id="cfg-save-btn" type="submit" class="btn btn-primary">
               Guardar cambios
@@ -7767,6 +7789,28 @@
       const data = await res.json();
       document.getElementById('cfg-notify-email').value = data.notify_email || '';
     } catch (_) {}
+    try {
+      const res = await fetch(`${API}/api/v1/clinics/me/contact`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const c = await res.json();
+      document.getElementById('cfg-phone').value = _fmtMxPhone(c.phone);
+      document.getElementById('cfg-whatsapp').value = _fmtMxPhone(c.whatsapp);
+    } catch (_) {}
+  }
+
+  // '5512345678' → '55 1234 5678'
+  function _fmtMxPhone(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    return d.length === 10 ? `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}` : (v || '');
+  }
+  // Vacío → '' ; 10 dígitos (o +52 y 10) → '5512345678' ; otro → null (inválido)
+  function _mxPhoneDigits(v) {
+    const t = String(v || '').trim();
+    if (!t) return '';
+    if (/[^\d\s+().-]/.test(t)) return null;
+    let d = t.replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('52')) d = d.slice(2);
+    return d.length === 10 ? d : null;
   }
 
   async function saveClinicSettings(e) {
@@ -7774,12 +7818,31 @@
     hideAlert('cfg-error');
     hideAlert('cfg-success');
     const emailVal = document.getElementById('cfg-notify-email').value.trim();
-    if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
-      showAlert('cfg-error', 'Ingresa un email válido.');
+    const phone = _mxPhoneDigits(document.getElementById('cfg-phone').value);
+    const wa    = _mxPhoneDigits(document.getElementById('cfg-whatsapp').value);
+    const errors = {};
+    if (phone === null) errors['cfg-phone'] = 'Escribe 10 dígitos, por ejemplo 55 1234 5678.';
+    if (wa === null)    errors['cfg-whatsapp'] = 'Escribe 10 dígitos, por ejemplo 55 1234 5678.';
+    if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) errors['cfg-notify-email'] = 'Ingresa un email válido.';
+    ['cfg-phone', 'cfg-whatsapp', 'cfg-notify-email'].forEach(id => {
+      document.getElementById(`${id}-err`).textContent = errors[id] || '';
+      document.getElementById(id).setAttribute('aria-invalid', errors[id] ? 'true' : 'false');
+    });
+    if (Object.keys(errors).length) {
+      document.getElementById(Object.keys(errors)[0]).focus();
       return;
     }
     setLoading('cfg-save-btn', true);
     try {
+      const resC = await fetch(`${API}/api/v1/clinics/contact`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ phone: phone || null, whatsapp: wa || null }),
+      });
+      if (resC.status === 401) { logout(); return; }
+      if (!resC.ok) throw new Error(_apiErrMsg(await resC.json().catch(() => ({})), 'No se pudo guardar el teléfono.'));
+      document.getElementById('cfg-phone').value = _fmtMxPhone(phone);
+      document.getElementById('cfg-whatsapp').value = _fmtMxPhone(wa);
       const res = await fetch(`${API}/api/v1/clinics/notify-email`, {
         method: 'PATCH',
         headers: authHeaders(),
@@ -7788,9 +7851,9 @@
       if (res.status === 401) { logout(); return; }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `Error ${res.status}`);
+        throw new Error(_apiErrMsg(err, `Error ${res.status}`));
       }
-      showAlert('cfg-success', 'Email de notificaciones actualizado.', 'success');
+      showAlert('cfg-success', 'Cambios guardados.', 'success');
     } catch (err) {
       showAlert('cfg-error', err.message || 'No se pudo guardar.');
     } finally {
