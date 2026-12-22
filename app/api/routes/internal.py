@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import os
+import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
 from app.api.deps import AnyStaff, OwnerOnly, TenantContext
+from app.core.config import settings
 from app.core.limiter import limiter
 from app.services.cleanup_service import expire_pending_reschedules
 
@@ -26,11 +27,11 @@ async def cleanup_pending_reschedules(
 
 def _verify_agent_key(authorization: str | None = Header(default=None)) -> None:
     """Valida Bearer token para el endpoint de trigger externo del agente."""
-    secret = os.environ.get("AGENT_SECRET_KEY", "")
+    secret = settings.AGENT_SECRET_KEY
     if not secret:
         raise HTTPException(status_code=503, detail="AGENT_SECRET_KEY no configurada.")
     expected = f"Bearer {secret}"
-    if authorization != expected:
+    if not hmac.compare_digest((authorization or "").encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Token de agente inválido.")
 
 
