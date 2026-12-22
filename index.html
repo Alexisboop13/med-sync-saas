@@ -2634,6 +2634,33 @@
     .ui-confirm-card .modal-body { padding: var(--sp-4) 1.5rem 1.25rem; }
     .ui-confirm-text { font-size: .95rem; color: var(--gray-800); line-height: 1.5; white-space: pre-line; }
     .ui-confirm-actions { justify-content: flex-end; margin-top: var(--sp-4); }
+    /* Pedir un motivo (anular / quitar archivo) y hoja de acciones del expediente */
+    #ui-prompt, #exp-actions-modal { z-index: 390; }
+    .ui-prompt-input { width: 100%; min-height: 84px; resize: vertical; margin-top: var(--sp-2); font: inherit; }
+    .ui-prompt-label { display: block; margin-top: var(--sp-3); font-weight: 600; font-size: .9rem; color: var(--gray-800); }
+    .ui-prompt-count { display: block; text-align: right; font-size: .75rem; color: var(--gray-500, #6b7280); margin-top: 2px; }
+    .exp-actions-list { display: flex; flex-direction: column; gap: 4px; }
+    .exp-actions-list .fab-item { width: 100%; }
+    .exp-actions-list .fab-item.is-danger, .exp-actions-list .fab-item.is-danger svg { color: var(--red); }
+    .exp-actions-list .fab-item[hidden] { display: none; }
+    .exp-more-btn { min-width: 40px; min-height: 36px; justify-content: center; font-size: 1.1rem; line-height: 1; letter-spacing: 1px; }
+    .exp-voided-filter { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--gray-700, #374151); cursor: pointer; min-height: 36px; white-space: nowrap; }
+    .exp-voided-filter[hidden] { display: none; }
+    .exp-voided-filter input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; accent-color: var(--blue); flex-shrink: 0; }
+    tr.is-voided td { color: var(--gray-500, #6b7280); }
+    tr.is-voided td:not(:last-child) { opacity: .75; }
+    .exp-void-info { display: block; margin-top: 4px; font-size: .8rem; color: var(--gray-700, #374151); }
+    .exp-void-old { display: block; margin-top: 4px; text-decoration: line-through; }
+    /* Aviso de versión nueva */
+    .update-banner {
+      position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%);
+      z-index: 600; display: flex; align-items: center; gap: var(--sp-3);
+      max-width: calc(100vw - 24px); padding: 10px 10px 10px 16px;
+      background: var(--gray-900, #111418); color: #fff; border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(17,20,24,.25); font-size: .9rem;
+    }
+    .update-banner[hidden] { display: none; }
+    .update-banner .btn { min-height: 36px; white-space: nowrap; }
 
     @media (max-width: 639.98px) {
       /* Completar consulta: pantalla completa con botones fijos abajo, como la Agenda */
@@ -2659,6 +2686,12 @@
                          padding-bottom: env(safe-area-inset-bottom, 0px); }
       .ui-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
       .ui-confirm-actions .btn { justify-content: center; min-height: 48px; }
+      #ui-prompt, #exp-actions-modal { align-items: flex-end; padding: 0; }
+      /* El botón ⋯ siempre a la vista aunque la tabla se deslice de lado */
+      #exp-th-act, .exp-act-cell { position: sticky; right: 0; z-index: 1; background: var(--white);
+                                   box-shadow: -10px 0 10px -10px rgba(17,20,24,.18); }
+      #exp-th-act { background: var(--gray-50, #f9fafb); }
+      .ui-prompt-input { font-size: 16px; }   /* evita el zoom de iOS */
     }
     /* ══ Movimiento (rama B) ════════════════════════════════════════════
        Todo dura 150–200 ms, sin rebote. Las ventanas entran y salen; los
@@ -3528,6 +3561,10 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               Nuevo expediente
             </button>
+            <label class="exp-voided-filter" id="exp-voided-wrap" hidden>
+              <input type="checkbox" id="exp-show-voided" onchange="loadExpedientes(document.getElementById('exp-patient-select').value)" />
+              Mostrar anulados
+            </label>
           </div>
         </div>
         <div id="exp-error" class="alert alert-error" style="margin:1rem 1rem 0;"></div>
@@ -3539,10 +3576,11 @@
                 <th id="exp-th-notas">Notas</th>
                 <th>Doctor</th>
                 <th id="exp-th-pdf" style="width:80px;">Archivo</th>
+                <th id="exp-th-act" style="width:56px;" aria-label="Acciones"></th>
               </tr>
             </thead>
             <tbody id="exp-body">
-              <tr><td colspan="4"><div class="empty-state">
+              <tr><td colspan="5"><div class="empty-state">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                   <polyline points="14 2 14 8 20 8"/>
@@ -4288,6 +4326,55 @@
   </div>
 </div>
 
+<!-- ═══ Diálogo propio para pedir un motivo (anular / quitar archivo) ═══ -->
+<div id="ui-prompt" class="modal-overlay" style="display:none;" onclick="if (event.target === this) document.getElementById('ui-prompt-x').click()">
+  <div class="modal-card ui-confirm-card" role="dialog" aria-modal="true" aria-labelledby="ui-prompt-title" aria-describedby="ui-prompt-text">
+    <div class="modal-header">
+      <h3 id="ui-prompt-title">Motivo</h3>
+      <button class="modal-close" id="ui-prompt-x" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="ui-confirm-text" id="ui-prompt-text"></p>
+      <label class="ui-prompt-label" for="ui-prompt-input" id="ui-prompt-label">Motivo</label>
+      <textarea class="ui-prompt-input" id="ui-prompt-input" maxlength="500" rows="3"></textarea>
+      <span class="ui-prompt-count" id="ui-prompt-count">0/500</span>
+      <div class="fb-field-error" id="ui-prompt-err" role="alert"></div>
+      <div class="modal-actions ui-confirm-actions">
+        <button type="button" class="btn btn-outline" id="ui-prompt-cancel">Volver</button>
+        <button type="button" class="btn btn-primary" id="ui-prompt-ok">Aceptar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Acciones de un expediente (botón ⋯ de cada fila) ═══ -->
+<div id="exp-actions-modal" class="modal-overlay" style="display:none;" onclick="if (event.target === this) closeExpActions()">
+  <div class="modal-card ui-confirm-card" role="dialog" aria-modal="true" aria-labelledby="exp-actions-title">
+    <div class="modal-header">
+      <h3 id="exp-actions-title">Expediente</h3>
+      <button class="modal-close" onclick="closeExpActions()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="exp-actions-list" role="menu">
+        <button type="button" class="fab-item" role="menuitem" id="exp-act-file" onclick="_expActPick('file')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          Quitar archivo
+        </button>
+        <button type="button" class="fab-item is-danger" role="menuitem" id="exp-act-void" onclick="_expActPick('void')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/></svg>
+          Anular expediente
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Aviso: hay una versión nueva publicada ═══ -->
+<div class="update-banner" id="update-banner" role="status" hidden>
+  <span>Hay una versión nueva de Med-Sync.</span>
+  <button type="button" class="btn btn-primary btn-sm" onclick="location.reload()">Actualizar</button>
+</div>
+
 <!-- ═══ MODAL: Visor de archivo del expediente ═══ -->
 <div id="file-viewer-modal" class="modal-overlay" style="display:none;" onclick="closeFileViewerOverlay(event)">
   <div class="modal-card file-viewer-card" role="dialog" aria-modal="true" aria-labelledby="fv-title">
@@ -4933,6 +5020,53 @@
       ov.addEventListener('click', onOverlay);
       _ovShow(ov);
       (danger ? cancel : ok).focus();
+    });
+  }
+
+  // Pide un motivo con la ventana propia de la app. onSubmit(texto) hace el guardado;
+  // si falla, el error sale debajo del campo y la ventana sigue abierta.
+  // Resuelve true si se guardó, false si se cerró (✕, Volver, fondo, Esc o "atrás").
+  function uiPrompt(text, { title = 'Motivo', label = 'Motivo', placeholder = '', okText = 'Aceptar',
+                            busyText = 'Guardando…', danger = false, minLen = 5, onSubmit } = {}) {
+    const ov = document.getElementById('ui-prompt');
+    const ok = document.getElementById('ui-prompt-ok');
+    const cancel = document.getElementById('ui-prompt-cancel');
+    const x = document.getElementById('ui-prompt-x');
+    const input = document.getElementById('ui-prompt-input');
+    const err = document.getElementById('ui-prompt-err');
+    const count = document.getElementById('ui-prompt-count');
+    document.getElementById('ui-prompt-title').textContent = title;
+    document.getElementById('ui-prompt-text').textContent = text;
+    document.getElementById('ui-prompt-label').textContent = label;
+    input.value = ''; input.placeholder = placeholder; err.textContent = ''; count.textContent = '0/500';
+    ok.textContent = okText; ok.disabled = false;
+    ok.className = 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary');
+    const prevFocus = document.activeElement;
+    return new Promise(resolve => {
+      let busy = false;
+      const done = (val) => {
+        _ovHide(ov);
+        ok.onclick = cancel.onclick = x.onclick = input.oninput = null;
+        if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus();
+        resolve(val);
+      };
+      input.oninput = () => { count.textContent = `${input.value.length}/500`; if (err.textContent) err.textContent = ''; };
+      cancel.onclick = x.onclick = () => { if (!busy) done(false); };
+      ok.onclick = async () => {
+        const value = input.value.trim();
+        if (value.length < minLen) { err.textContent = `Escribe el motivo (al menos ${minLen} letras).`; input.focus(); return; }
+        busy = true; ok.disabled = true; cancel.disabled = true; ok.textContent = busyText;
+        try {
+          await onSubmit(value);
+          done(true);
+        } catch (e) {
+          err.textContent = e.message || 'No se pudo guardar. Intenta de nuevo.';
+        } finally {
+          busy = false; ok.disabled = false; cancel.disabled = false; ok.textContent = okText;
+        }
+      };
+      _ovShow(ov);
+      input.focus();
     });
   }
 
@@ -6761,6 +6895,8 @@
     document.getElementById('tab-btn-doctores').style.display      = (isOwner || userRole() === 'doctor') ? '' : 'none';
     document.getElementById('tab-btn-configuracion').style.display = isOwner ? '' : 'none';
     document.getElementById('exp-new-btn').hidden = userRole() === 'assistant';   // igual que antes con el FAB
+    document.getElementById('exp-voided-wrap').hidden = userRole() !== 'owner';
+    if (userRole() !== 'owner') document.getElementById('exp-show-voided').checked = false;
     _loadCurrentUser();
     _navInitialRoute();
     if (localStorage.getItem('show_onboarding') === '1') {
@@ -9648,11 +9784,15 @@
     const tbody = document.getElementById('exp-body');
     hideAlert('exp-error');
     const isAssistant = userRole() === 'assistant';
-    const colCount = isAssistant ? 2 : 4;
+    const isOwner = userRole() === 'owner';
+    const colCount = isAssistant ? 2 : 5;
     const thNotas = document.getElementById('exp-th-notas');
     const thPdf   = document.getElementById('exp-th-pdf');
+    const thAct   = document.getElementById('exp-th-act');
     if (thNotas) thNotas.style.display = isAssistant ? 'none' : '';
     if (thPdf)   thPdf.style.display   = isAssistant ? 'none' : '';
+    if (thAct)   thAct.style.display   = isAssistant ? 'none' : '';
+    const showVoided = isOwner && document.getElementById('exp-show-voided').checked;
 
     if (!patientId) {
       delete tbody.dataset.loaded;
@@ -9667,7 +9807,7 @@
     }
     _listBusy(tbody, _skRows(3, colCount), patientId);
     try {
-      const res = await fetch(`${API}/api/v1/medical-records?patient_id=${patientId}`, { headers: authHeaders() });
+      const res = await fetch(`${API}/api/v1/medical-records?patient_id=${patientId}${showVoided ? '&include_voided=true' : ''}`, { headers: authHeaders() });
       if (res.status === 401) { logout(); return; }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -9676,6 +9816,7 @@
       // El API responde paginado: { total, limit, offset, items }.
       const data = await res.json();
       const list = Array.isArray(data) ? data : (data.items || []);
+      _expRows = Object.fromEntries(list.map(r => [String(r.id), r]));
       if (!list.length) {
         _listSet(tbody, `<tr><td colspan="${colCount}"><div class="empty-state">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -9700,18 +9841,30 @@
         const notasText = obs
           ? (obs.length > 80 ? obs.slice(0, 80) + '…' : obs)
           : '';
-        const notas = notasText ? _escHtml(notasText) : '<span style="color:#9ca3af;">Sin notas</span>';
+        let notas = notasText ? _escHtml(notasText) : '<span style="color:#9ca3af;">Sin notas</span>';
         const pdfBtn = r.s3_pdf_key
           ? `<button class="btn btn-outline btn-sm" onclick="viewExpedientePdf('${r.id}')">
                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                Ver archivo
              </button>`
           : '<span style="color:#9ca3af;font-size:.8rem;">—</span>';
-        return `<tr data-id="${r.id}">
+        let actions, rowClass = '';
+        if (r.voided_at) {
+          rowClass = ' class="is-voided"';
+          const cuando = new Date(r.voided_at).toLocaleDateString('es-MX', { day:'2-digit', month:'short', year:'numeric' });
+          notas = `<span class="badge badge-gray">Anulado</span>
+            <span class="exp-void-info">${cuando}${r.voided_by_name ? ' · ' + _escHtml(r.voided_by_name) : ''}${r.void_reason ? ' · Motivo: ' + _escHtml(r.void_reason) : ''}</span>
+            ${notasText ? `<span class="exp-void-old">${_escHtml(notasText)}</span>` : ''}`;
+          actions = `<button type="button" class="btn btn-outline btn-sm" onclick="restoreExpediente('${r.id}', this)">Restaurar</button>`;
+        } else {
+          actions = `<button type="button" class="btn btn-outline btn-sm exp-more-btn" aria-label="Más acciones del expediente" aria-haspopup="dialog" onclick="openExpActions('${r.id}')">⋯</button>`;
+        }
+        return `<tr data-id="${r.id}"${rowClass}>
           <td style="white-space:nowrap;">${fecha}</td>
           <td>${notas}</td>
           <td>${_escHtml(doctor)}</td>
           <td>${pdfBtn}</td>
+          <td class="exp-act-cell">${actions}</td>
         </tr>`;
       }).join(''), patientId);
     } catch (err) {
@@ -9724,18 +9877,80 @@
     }
   }
 
+  // ── Anular expediente / quitar archivo / restaurar (NOM-004: no se borran) ──
+  let _expRows = {};
+  let _expActId = null;
+  async function _expRequest(path, method, body) {
+    const res = await fetch(`${API}/api/v1/medical-records${path}`, {
+      method, headers: authHeaders(), body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) { logout(); throw new Error('Tu sesión terminó.'); }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(_apiErrMsg(err, `Error ${res.status}`));
+    }
+    return res.json();
+  }
+  function _expReload() { loadExpedientes(document.getElementById('exp-patient-select').value); }
+  function openExpActions(id) {
+    const r = _expRows[String(id)];
+    if (!r) return;
+    _expActId = String(id);
+    document.getElementById('exp-act-file').hidden = !(r.s3_pdf_key && !r.is_signed);
+    const fecha = r.created_at ? new Date(r.created_at).toLocaleDateString('es-MX', { day:'2-digit', month:'short', year:'numeric' }) : '';
+    document.getElementById('exp-actions-title').textContent = fecha ? `Expediente del ${fecha}` : 'Expediente';
+    _ovShow('exp-actions-modal');
+    document.querySelector('#exp-actions-modal .fab-item:not([hidden])').focus();
+  }
+  function closeExpActions() { _ovHide('exp-actions-modal'); }
+  function _expActPick(what) {
+    const id = _expActId;
+    closeExpActions();
+    if (what === 'void') voidExpediente(id); else removeExpedienteFile(id);
+  }
+  async function voidExpediente(id) {
+    const ok = await uiPrompt(
+      'Dejará de verse en la lista. No se borra: queda guardado, con quién lo anuló y por qué, y el dueño puede restaurarlo.',
+      { title: '¿Anular este expediente?', label: 'Motivo de la anulación', placeholder: 'Ej. Se registró en el paciente equivocado',
+        okText: 'Anular', busyText: 'Anulando…', danger: true,
+        onSubmit: (reason) => _expRequest(`/${id}/void`, 'POST', { reason }) });
+    if (ok) { showToast('Expediente anulado.', 'success'); _expReload(); }
+  }
+  async function removeExpedienteFile(id) {
+    const ok = await uiPrompt(
+      'Se borrará la foto o el PDF de este expediente. El expediente y sus notas se quedan, y queda registrado quién lo quitó y por qué.',
+      { title: '¿Quitar el archivo?', label: 'Motivo', placeholder: 'Ej. La foto era de otro paciente',
+        okText: 'Quitar archivo', busyText: 'Quitando…', danger: true,
+        onSubmit: (reason) => _expRequest(`/${id}/file`, 'DELETE', { reason }) });
+    if (ok) { showToast('Archivo quitado del expediente.', 'success'); _expReload(); }
+  }
+  async function restoreExpediente(id, btn) {
+    if (!(await uiConfirm('Volverá a aparecer en la lista de expedientes del paciente.', { title: '¿Restaurar este expediente?', okText: 'Restaurar' }))) return;
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Restaurando…'; }
+    try {
+      await _expRequest(`/${id}/restore`, 'POST');
+      showToast('Expediente restaurado.', 'success');
+      _expReload();
+    } catch (e) {
+      showToast(e.message || 'No se pudo restaurar el expediente.', 'error');
+      if (btn && document.contains(btn)) { btn.disabled = false; btn.textContent = label; }
+    }
+  }
+
   // ── Visor de archivos (foto o PDF) dentro de la app ───────────────────
   // Antes: el PDF se abría en una pestaña nueva DESPUÉS de esperar la descarga (el
   // navegador lo bloquea o queda en blanco en iPhone) y la foto la bloqueaba la CSP.
   // Ahora todo se ve aquí: foto con <img>, PDF con PDF.js (static/vendor/pdfjs, se
   // carga solo la primera vez que se abre un PDF). Ver CLAUDE.md (excepción aprobada).
   const _PDFJS_BASE = '/static/vendor/pdfjs/';
+  const _PDFJS_VER = '4.10.38';   // en la URL: si se actualiza PDF.js, el navegador no usa la copia vieja
   let _pdfjsLib = null;
   let _fvUrl = null, _fvFile = null, _fvPdf = null, _fvObs = null, _fvSeq = 0;
   async function _loadPdfjs() {
     if (!_pdfjsLib) {
-      const lib = await import(_PDFJS_BASE + 'pdf.min.js');
-      lib.GlobalWorkerOptions.workerSrc = _PDFJS_BASE + 'pdf.worker.min.js';
+      const lib = await import(_PDFJS_BASE + 'pdf.min.js?v=' + _PDFJS_VER);
+      lib.GlobalWorkerOptions.workerSrc = _PDFJS_BASE + 'pdf.worker.min.js?v=' + _PDFJS_VER;
       _pdfjsLib = lib;
     }
     return _pdfjsLib;
@@ -9890,6 +10105,27 @@
       const open = _fvEl('fv-open'); open.href = _fvUrl; open.hidden = false;
     }
   }
+
+  // ── Versión nueva publicada ─────────────────────────────────────────
+  // El servidor pone el commit en <meta name="app-version">. Al volver a la pestaña
+  // (y cada 10 min) se compara con GET /version; si cambió, sale un aviso con
+  // "Actualizar". No recarga solo para no perder un formulario a medias.
+  const _APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '';
+  let _verCheckedAt = 0;
+  async function _checkAppVersion(force) {
+    if (!_APP_VERSION || !document.getElementById('update-banner').hidden) return;
+    const now = Date.now();
+    if (!force && now - _verCheckedAt < 60000) return;
+    _verCheckedAt = now;
+    try {
+      const res = await fetch(`${API}/version`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { version } = await res.json();
+      if (version && version !== _APP_VERSION) document.getElementById('update-banner').hidden = false;
+    } catch (_) { /* sin red: se revisa la próxima vez */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _checkAppVersion(false); });
+  setInterval(() => _checkAppVersion(true), 10 * 60 * 1000);
 
   // Abrir (solo si PDF.js no pudo): en celular, la pestaña nueva con un blob: queda en
   // blanco en iPhone; ahí se usa el menú del sistema, que muestra el PDF y deja abrirlo

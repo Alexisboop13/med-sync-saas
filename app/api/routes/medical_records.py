@@ -10,24 +10,28 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AnyStaff, DoctorOrAbove, TenantContext, ClinicContext, Role
+from app.api.deps import AnyStaff, DoctorOrAbove, OwnerOnly, TenantContext, ClinicContext, Role
 from app.core import file_store, s3
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.core.crypto import _load_keyring
+from app.core.crypto import _load_keyring, decrypt as _decrypt_text, encrypt as _encrypt_text
 from app.models.audit_log import EventType
 from app.models.appointment import Appointment
 from app.models.doctor import Doctor
 from app.models.medical_record import MedicalRecord
+from app.models.medical_record_file import MedicalRecordFile
+from app.models.user import User
 from app.models.patient import Patient
 from app.services.audit import log_audit
 from app.schemas.medical_record import (
     AppointmentRecordAppend,
     AppointmentRecordAppendResult,
     MedicalRecordCreate,
+    MedicalRecordListItem,
     MedicalRecordResponse,
     MedicalRecordUpdate,
     PaginatedMedicalRecordResponse,
+    RecordReason,
 )
 
 
@@ -55,6 +59,36 @@ async def _get_doctor_for_user(ctx: ClinicContext, user_id: uuid.UUID) -> Option
         )
     )
     return result.scalar_one_or_none()
+
+
+def _assert_not_voided(record: MedicalRecord) -> None:
+    """Un expediente anulado no se modifica (primero hay que restaurarlo)."""
+    if record.voided_at is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Este expediente está anulado.")
+
+
+def _hide_voided_from_non_owner(record: MedicalRecord, current_user) -> None:
+    """Solo el dueño ve un expediente anulado; para los demás no existe."""
+    if record.voided_at is not None and current_user.role != Role.OWNER:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expediente no encontrado.")
+
+
+def _user_name(value: Optional[str]) -> Optional[str]:
+    """Nombre de User: el registro lo cifra a mano y la columna lo vuelve a cifrar
+    (deuda anotada), así que puede quedar una capa por quitar. Mismo criterio que
+    admin._user_field: si no hay capa extra, el valor ya es el nombre."""
+    if not value:
+        return None
+    try:
+        return _decrypt_text(value)
+    except Exception:
+        return value
+
+
+def _reason_audit(reason: str) -> dict:
+    """El motivo puede traer datos del paciente: en el audit va cifrado, nunca en claro."""
+    ct, ver = _encrypt_text(reason)
+    return {"reason_enc": ct, "reason_key_version": ver, "masked_fields": ["reason_enc"]}
 
 
 async def _assert_can_access(ctx: ClinicContext, record: MedicalRecord, current_user) -> None:
@@ -154,10 +188,16 @@ async def list_medical_records(
     current_user: DoctorOrAbove,
     patient_id: Optional[uuid.UUID] = Query(None),
     appointment_id: Optional[uuid.UUID] = Query(None),
+    include_voided: bool = Query(False, description="Solo el dueño: incluir los anulados."),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
+    if include_voided and current_user.role != Role.OWNER:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo el dueño puede ver los expedientes anulados.")
+
     base_filters = [MedicalRecord.clinic_id == ctx.clinic_id]
+    if not include_voided:
+        base_filters.append(MedicalRecord.voided_at.is_(None))
 
     if current_user.role != Role.OWNER:
         doctor = await _get_doctor_for_user(ctx, current_user.id)
@@ -184,7 +224,26 @@ async def list_medical_records(
         )
     ).scalars().all()
 
-    return {"total": total, "limit": limit, "offset": offset, "items": items}
+    # Anulados (solo llegan aquí para el dueño): quién lo anuló y el motivo.
+    voider_ids = {r.voided_by_id for r in items if r.voided_at is not None and r.voided_by_id}
+    names: dict = {}
+    if voider_ids:
+        rows = await ctx.db.execute(
+            select(User.id, User.full_name_enc).where(
+                User.clinic_id == ctx.clinic_id,
+                User.id.in_(voider_ids),
+            )
+        )
+        names = {uid: _user_name(name) for uid, name in rows.all()}
+    out = []
+    for r in items:
+        item = MedicalRecordListItem.model_validate(r)
+        if r.voided_at is not None:
+            item.voided_by_name = names.get(r.voided_by_id)
+            item.void_reason = r.void_reason_enc
+        out.append(item)
+
+    return {"total": total, "limit": limit, "offset": offset, "items": out}
 
 
 @router.get("/storage-status")
@@ -247,6 +306,13 @@ async def append_to_appointment_record(
             .with_for_update()
         )
     ).scalar_one_or_none()
+
+    if record is not None and record.voided_at is not None:
+        await ctx.db.rollback()  # suelta los bloqueos; no se escribió nada
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="El expediente de esta cita está anulado. Pide al dueño que lo restaure para agregar notas.",
+        )
 
     if record is not None and record.is_signed:
         signed_id = record.id  # leerlo antes: tras el rollback el objeto queda expirado
@@ -317,6 +383,7 @@ async def get_medical_record(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expediente no encontrado.")
 
     await _assert_can_access(ctx, record, current_user)
+    _hide_voided_from_non_owner(record, current_user)
     await log_audit(
         ctx.db,
         event_type=EventType.RECORD_VIEWED,
@@ -354,6 +421,8 @@ async def update_medical_record(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expediente no encontrado.")
 
     await _assert_can_access(ctx, record, current_user)
+    _hide_voided_from_non_owner(record, current_user)
+    _assert_not_voided(record)
 
     if record.is_signed:
         raise HTTPException(
@@ -403,7 +472,7 @@ async def update_medical_record(
     return record
 
 
-@router.delete("/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{record_id}", status_code=status.HTTP_405_METHOD_NOT_ALLOWED)
 @limiter.limit("100/minute")
 async def delete_medical_record(
     request: Request,
@@ -411,43 +480,133 @@ async def delete_medical_record(
     ctx: TenantContext,
     current_user: DoctorOrAbove,
 ):
-    result = await ctx.db.execute(
-        select(MedicalRecord).where(
-            MedicalRecord.clinic_id == ctx.clinic_id,
-            MedicalRecord.id == record_id,
-        )
+    """NOM-004: los expedientes no se borran. Para corregir uno se anula
+    (POST /{id}/void), y el dueño puede restaurarlo."""
+    raise HTTPException(
+        status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
+        detail="Los expedientes no se borran; usa Anular.",
     )
-    record = result.scalar_one_or_none()
-    if record is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Expediente no encontrado.")
 
-    await _assert_can_access(ctx, record, current_user)
 
-    if record.is_signed:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Un expediente firmado no se puede borrar.",
-        )
+@router.post("/{record_id}/void", response_model=MedicalRecordResponse)
+@limiter.limit("100/minute")
+async def void_medical_record(
+    request: Request,
+    record_id: uuid.UUID,
+    body: RecordReason,
+    ctx: TenantContext,
+    current_user: DoctorOrAbove,
+):
+    """Anula el expediente: deja de verse en la lista, pero sigue en la base."""
+    record = await _fetch_and_authorize(record_id, ctx, current_user)
+    _assert_not_voided(record)
 
-    key = record.s3_pdf_key
+    record.voided_at = datetime.now(timezone.utc)
+    record.voided_by_id = current_user.id
+    record.void_reason_enc = body.reason
     await log_audit(
         ctx.db,
-        event_type="medical_record.deleted",
+        event_type=EventType.RECORD_VOIDED,
         entity_type="MedicalRecord",
         clinic_id=ctx.clinic_id,
         actor_id=current_user.id,
         actor_role=current_user.role,
         entity_id=record_id,
         source=request.url.path,
-        data={"actor_role": current_user.role, "had_pdf": bool(key)},
+        data={"actor_role": current_user.role, **_reason_audit(body.reason)},
         ip=request.client.host if request.client else None,
         user_agent=request.headers.get("user-agent"),
     )
-    await ctx.db.delete(record)
     await ctx.db.commit()
-    # Archivos en la base se borran en cascada con el expediente.
-    if key and not key.startswith("uploads/") and not file_store.is_db_key(key):
-        await s3.delete_file(key)
+    await ctx.db.refresh(record)
+    return record
+
+
+@router.post("/{record_id}/restore", response_model=MedicalRecordResponse)
+@limiter.limit("100/minute")
+async def restore_medical_record(
+    request: Request,
+    record_id: uuid.UUID,
+    ctx: TenantContext,
+    current_user: OwnerOnly,
+):
+    """Solo el dueño. El motivo de la anulación se queda en el audit."""
+    record = await _fetch_and_authorize(record_id, ctx, current_user)
+    if record.voided_at is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Este expediente no está anulado.")
+
+    record.voided_at = None
+    record.voided_by_id = None
+    record.void_reason_enc = None
+    await log_audit(
+        ctx.db,
+        event_type=EventType.RECORD_RESTORED,
+        entity_type="MedicalRecord",
+        clinic_id=ctx.clinic_id,
+        actor_id=current_user.id,
+        actor_role=current_user.role,
+        entity_id=record_id,
+        source=request.url.path,
+        data={"actor_role": current_user.role},
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    await ctx.db.commit()
+    await ctx.db.refresh(record)
+    return record
+
+
+@router.delete("/{record_id}/file", response_model=MedicalRecordResponse)
+@limiter.limit("100/minute")
+async def remove_record_file(
+    request: Request,
+    record_id: uuid.UUID,
+    body: RecordReason,
+    ctx: TenantContext,
+    current_user: DoctorOrAbove,
+):
+    """Quita solo el archivo adjunto (se borra de verdad); el expediente se queda."""
+    record = await _fetch_and_authorize(record_id, ctx, current_user)
+    _assert_not_voided(record)
+    if record.is_signed:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Un expediente firmado ya no se puede modificar.",
+        )
+    if not record.s3_pdf_key:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Este expediente no tiene archivo adjunto.")
+    if not file_store.is_db_key(record.s3_pdf_key):
+        # Archivos viejos (S3/disco): no hay en uso; no se tocan desde aquí.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Este archivo no se puede quitar desde la app.")
+
+    f = (
+        await ctx.db.execute(
+            select(MedicalRecordFile).where(
+                MedicalRecordFile.clinic_id == ctx.clinic_id,
+                MedicalRecordFile.record_id == record.id,
+            )
+        )
+    ).scalar_one_or_none()
+    info = {"content_type": f.content_type, "size_bytes": f.size_bytes} if f else {}
+    if f is not None:
+        await ctx.db.delete(f)
+    record.s3_pdf_key = None
+    await log_audit(
+        ctx.db,
+        event_type=EventType.RECORD_FILE_REMOVED,
+        entity_type="MedicalRecord",
+        clinic_id=ctx.clinic_id,
+        actor_id=current_user.id,
+        actor_role=current_user.role,
+        entity_id=record_id,
+        source=request.url.path,
+        data={"actor_role": current_user.role, **info, **_reason_audit(body.reason)},
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    await ctx.db.commit()
+    await ctx.db.refresh(record)
+    return record
 
 
 async def _fetch_and_authorize(
@@ -476,6 +635,8 @@ async def upload_pdf(
     file: UploadFile = File(...),
 ):
     record = await _fetch_and_authorize(record_id, ctx, current_user)
+    _hide_voided_from_non_owner(record, current_user)
+    _assert_not_voided(record)
 
     # Lee como máximo 1 byte más que el límite: basta para rechazar archivos grandes
     # sin cargarlos completos en memoria. El tipo se detecta por contenido (file_store).
@@ -512,6 +673,7 @@ async def download_pdf(
     inline: bool = Query(True, description="True para ver en navegador, False para descargar"),
 ):
     record = await _fetch_and_authorize(record_id, ctx, current_user)
+    _hide_voided_from_non_owner(record, current_user)
 
     if not record.s3_pdf_key:
         raise HTTPException(

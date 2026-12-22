@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development",
                          "staging", "production"] = "development"
     DEBUG:       bool = False
+    # Render pone el commit publicado en esta variable; la app lo usa para avisar
+    # "Hay una versión nueva" (GET /version). Vacío en local → "dev".
+    RENDER_GIT_COMMIT: str = ""
 
     # ── Database ──────────────────────────────────────────────────────────────
     DATABASE_URL: str = ""

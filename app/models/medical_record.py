@@ -152,6 +152,26 @@ class MedicalRecord(TenantBase):
         comment="User (doctor) who signed off. Immutable after set.",
     )
 
+    # ── Anulación (NOM-004: el expediente nunca se borra) ─────────────────────
+    voided_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="Si no es NULL, el expediente está anulado: oculto de la lista, no se borra.",
+    )
+
+    voided_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        comment="Usuario que anuló el expediente.",
+    )
+
+    void_reason_enc: Mapped[Optional[str]] = mapped_column(
+        NullableEncryptedString,
+        nullable=True,
+        comment="Motivo de la anulación (cifrado: puede traer datos del paciente).",
+    )
+
     # ── Key rotation ──────────────────────────────────────────────────────────
     key_version: Mapped[int] = mapped_column(
         SmallInteger,
@@ -197,6 +217,13 @@ class MedicalRecord(TenantBase):
             "clinic_id",
             "patient_id",
             "created_at",
+        ),
+        # Lista de expedientes del paciente sin los anulados
+        Index(
+            "ix_medrecords_clinic_patient_voided",
+            "clinic_id",
+            "patient_id",
+            "voided_at",
         ),
         # Doctor's records (secondary access pattern)
         Index(

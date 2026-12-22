@@ -102,6 +102,9 @@ class EventType:
     RECORD_SIGNED = "medical_record.signed"
     RECORD_PDF_UPLOADED = "medical_record.pdf.uploaded"
     RECORD_PDF_DOWNLOADED = "medical_record.pdf.downloaded"
+    RECORD_VOIDED = "medical_record.voided"
+    RECORD_RESTORED = "medical_record.restored"
+    RECORD_FILE_REMOVED = "medical_record.file_removed"
 
     # User / auth events
     USER_LOGIN = "user.login"
