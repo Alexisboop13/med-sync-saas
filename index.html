@@ -1664,6 +1664,12 @@
     .avail-chip.free   { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
     .avail-chip.free:hover { background: #a7f3d0; }
     .avail-chip.busy   { background: #fee2e2; color: #991b1b; border-color: #fca5a5; cursor: not-allowed; opacity: .65; }
+    button.avail-chip { font-family: inherit; line-height: 1.3; }
+    .avail-chip.is-selected { outline: 2px solid var(--blue); outline-offset: 1px; background: #a7f3d0; }
+    @media (pointer: coarse) {
+      .avail-strip { gap: 6px; }
+      .avail-chip { padding: .45rem .7rem; font-size: .85rem; min-height: 36px; }
+    }
     .avail-label { font-size: .73rem; color: var(--gray-600); margin-top: .3rem; display: block; }
     /* Horario del doctor elegido en "Nueva cita" (debajo del campo Doctor) */
     .doc-hours-hint { font-size: .78rem; color: var(--gray-600); margin-top: .35rem; display: block; }
@@ -7378,8 +7384,15 @@
   // ── Doctor selects ────────────────────────────────────────────────────
   async function loadDoctorSelects() {
     try {
-      const res = await fetch(`${API}/api/v1/doctors`, { headers: authHeaders() });
-      if (!res.ok) return;
+      // Reintenta si el servidor falla (p. ej. un tiempo de espera de la base):
+      // sin esto, "Nueva cita" se quedaba sin doctores hasta recargar la página.
+      let res = null;
+      for (let i = 0; i < 3; i++) {
+        try { res = await fetch(`${API}/api/v1/doctors`, { headers: authHeaders() }); } catch (_) { res = null; }
+        if (res && (res.ok || res.status === 401 || res.status === 403)) break;
+        await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+      }
+      if (!res || !res.ok) return;
       const raw  = await res.json();
       const list = Array.isArray(raw) ? raw : (raw.items || raw.data || []);
       list.forEach(d => { _doctorMap[d.id] = d; });
@@ -7390,7 +7403,10 @@
       const opts = list.map(d => `<option value="${d.id}">${_escHtml(dLabel(d))}</option>`).join('');
       const ds = document.getElementById('doctor-select');
       if (ds) ds.innerHTML = emptyOpt + opts;
-      document.getElementById('cal-doctor-select').innerHTML = emptyOpt + opts;
+      const calSel = document.getElementById('cal-doctor-select');
+      const keep = calSel.value;  // no perder el doctor elegido si la lista se recarga con el formulario abierto
+      calSel.innerHTML = emptyOpt + opts;
+      if (keep && validIds.has(keep)) calSel.value = keep;
       const fd = document.getElementById('filter-doctor');
       if (fd) fd.innerHTML = '<option value="">Todos los doctores</option>' + opts;
       _renderCalDoctorFilter();
@@ -9544,7 +9560,9 @@
     hideAlert('cal-appt-success');
     document.getElementById('cal-appt-form').reset();
 
-    // Ocultar strip de disponibilidad al abrir
+    // Ocultar strip de disponibilidad al abrir (y volver a pedirla siempre)
+    _calAvailKey = '';
+    _calChipChosen = false;
     document.getElementById('cal-avail-strip').style.display = 'none';
     document.getElementById('cal-avail-label').style.display = 'none';
 
@@ -9570,6 +9588,8 @@
     _syncCalLocSelect();
 
     _ovShow('cal-create-modal');
+    // Si la lista de doctores no se pudo cargar antes, se vuelve a pedir.
+    if (document.getElementById('cal-doctor-select').options.length <= 1) loadDoctorSelects();
     // Cargar disponibilidad si ya hay doctor y fecha
     onCalDoctorOrDateChange();
   }
@@ -9641,6 +9661,8 @@
   }
 
   // Muestra chips de horarios libres/ocupados para el doctor en la fecha seleccionada
+  let _calAvailSeq = 0;   // solo pinta la respuesta de la última consulta
+  let _calAvailKey = '';  // doctor|fecha ya pintados (WebKit avisa del cambio de fecha al perder el foco)
   async function onCalDoctorOrDateChange() {
     const doctorId = document.getElementById('cal-doctor-select').value;
     const date     = document.getElementById('cal-appt-date').value;
@@ -9649,6 +9671,13 @@
 
     _updateCalDoctorPhoto();
     _renderCalDoctorHours();
+
+    // Mismo doctor y fecha: no se vuelve a dibujar (si no, un toque en un
+    // horario justo cuando el campo de fecha pierde el foco se perdía).
+    const key = `${doctorId}|${date}`;
+    if (key === _calAvailKey) return;
+    _calAvailKey = key;
+    const seq = ++_calAvailSeq;
 
     if (!doctorId || !date) {
       strip.style.display = 'none';
@@ -9664,54 +9693,91 @@
     try {
       const qs  = new URLSearchParams({ doctor_id: doctorId, fecha: date, limit: '100' });
       const res = await fetch(`${API}/api/v1/appointments?${qs}`, { headers: authHeaders() });
+      if (seq !== _calAvailSeq) return;  // ya se cambió de doctor o de fecha
       if (!res.ok) throw new Error();
       const data  = await res.json();
+      if (seq !== _calAvailSeq) return;
       const taken = (Array.isArray(data) ? data : (data.items || [])).filter(a =>
         ['scheduled', 'confirmed', 'in_progress'].includes((a.status || '').toLowerCase())
       );
 
-      // Slots cada 30 min de 07:00 a 20:30
+      // Solo horarios dentro del horario del doctor ese día, sin los ocupados
+      // ni los que ya pasaron (si la fecha es hoy). Cada 30 min; la cita dura
+      // lo que dura la consulta del doctor y tiene que caber en el bloque.
       const doc = _doctorMap[doctorId];
       const durMins = doc?.appointment_duration_minutes || 60;
-      const chips   = [];
-      for (let h = 7; h < 21; h++) {
-        for (let m = 0; m < 60; m += 30) {
-          const slotStart = h * 60 + m;
-          const slotEnd   = slotStart + durMins;
-          const isBusy = taken.some(a => {
-            if (!a.starts_at) return false;
-            const as = new Date(a.starts_at);
-            const ae = a.ends_at ? new Date(a.ends_at) : new Date(as.getTime() + 60 * 60000);
-            const asMins = as.getHours() * 60 + as.getMinutes();
-            const aeMins = ae.getHours() * 60 + ae.getMinutes();
-            return slotStart < aeMins && slotEnd > asMins;
-          });
-          const lbl = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-          chips.push({ lbl, isBusy });
+      const [yy, mm, dd] = date.split('-').map(Number);
+      const dayKey = _WH_DAY_KEYS[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()];
+      const blocks = ((doc?.working_hours || {})[dayKey] || []).filter(b => b && b.start && b.end);
+      const toMin = hhmm => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
+      const busy = taken.filter(a => a.starts_at).map(a => {
+        const s = _clinicMinutes(new Date(a.starts_at));
+        const e = a.ends_at ? _clinicMinutes(new Date(a.ends_at)) : s + 60;
+        return [s, e > s ? e : 24 * 60];
+      });
+      const isToday = date === clinicDateStr(new Date());
+      const nowMin  = isToday ? _clinicMinutes(new Date()) : -1;
+      const free = [];
+      for (const b of blocks) {
+        const bStart = toMin(b.start), bEnd = toMin(b.end);
+        for (let t = Math.ceil(bStart / 30) * 30; t + durMins <= bEnd; t += 30) {
+          if (t <= nowMin) continue;
+          if (busy.some(([s, e]) => t < e && t + durMins > s)) continue;
+          if (!free.includes(t)) free.push(t);
         }
       }
+      free.sort((a, b) => a - b);
 
-      strip.innerHTML = chips.map(c =>
-        `<span class="avail-chip ${c.isBusy ? 'busy' : 'free'}"
-               title="${c.isBusy ? 'Ocupado' : 'Disponible'}"
-               onclick="${c.isBusy ? '' : `onAvailChipClick('${c.lbl}')`}">${c.lbl}</span>`
-      ).join('');
-
-      const freeCount = chips.filter(c => !c.isBusy).length;
-      label.textContent = `${freeCount} horarios disponibles · haz clic en un horario libre para seleccionarlo`;
+      if (!free.length) {
+        strip.style.display = 'none';
+        label.textContent = blocks.length
+          ? 'No quedan horarios libres ese día. Elige otra fecha.'
+          : 'Este doctor no atiende ese día. Elige otra fecha.';
+        return;
+      }
+      const chosen = document.getElementById('cal-appt-start').value;
+      strip.innerHTML = free.map(t => {
+        const hhmm = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+        const sel = chosen === hhmm && _calChipChosen;
+        return `<button type="button" class="avail-chip free${sel ? ' is-selected' : ''}" data-time="${hhmm}"
+                  aria-pressed="${sel ? 'true' : 'false'}" onclick="onAvailChipClick('${hhmm}')">${_fmt12(hhmm)}</button>`;
+      }).join('');
+      label.textContent = `${free.length} horario${free.length === 1 ? '' : 's'} libre${free.length === 1 ? '' : 's'} · toca uno para elegirlo`;
     } catch {
+      if (seq !== _calAvailSeq) return;
+      _calAvailKey = '';  // que se pueda reintentar con el mismo doctor y fecha
       strip.style.display = 'none';
       label.style.display = 'none';
     }
   }
 
+  let _calChipChosen = false;  // el inicio salió de un toque en la barra
   function onAvailChipClick(timeStr) {
+    _calChipChosen = true;
     document.getElementById('cal-appt-start').value = timeStr;
     _setEndFromStart(timeStr);
-    // Highlight selected chip
-    document.querySelectorAll('#cal-avail-strip .avail-chip.free').forEach(el => {
-      el.style.outline = el.textContent === timeStr ? '2px solid var(--blue)' : '';
+    document.querySelectorAll('#cal-avail-strip .avail-chip').forEach(el => {
+      el.classList.toggle('is-selected', el.dataset.time === timeStr);
+      el.setAttribute('aria-pressed', el.dataset.time === timeStr ? 'true' : 'false');
     });
+  }
+
+  // Minutos desde medianoche en la zona de la clínica.
+  function _clinicMinutes(d) {
+    try {
+      const p = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: _clinicTz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(d).forEach(x => { p[x.type] = x.value; });
+      return Number(p.hour) * 60 + Number(p.minute);
+    } catch (_) {
+      return d.getHours() * 60 + d.getMinutes();
+    }
+  }
+
+  // '13:00' → '1:00 p.m.'
+  function _fmt12(hhmm) {
+    const [h, m] = hhmm.split(':').map(Number);
+    return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`;
   }
 
   async function submitCalAppt(e) {
