@@ -65,14 +65,34 @@ class MedicalRecordResponse(BaseModel):
     signed_at: Optional[datetime]
     signed_by_id: Optional[uuid.UUID]
     key_version: int
+    voided_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
+class MedicalRecordListItem(MedicalRecordResponse):
+    """En la lista: si está anulado, el dueño ve quién, cuándo y el motivo."""
+    voided_by_name: Optional[str] = None
+    void_reason: Optional[str] = None
+
+
+class RecordReason(BaseModel):
+    """Motivo obligatorio para anular un expediente o quitarle el archivo."""
+    reason: str = Field(..., max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_min(cls, v: str) -> str:
+        v = (v or "").strip()
+        if len(v) < 5:
+            raise ValueError("Escribe el motivo (al menos 5 letras).")
+        return v
+
+
 class PaginatedMedicalRecordResponse(BaseModel):
     total: int
     limit: int
     offset: int
-    items: List[MedicalRecordResponse]
+    items: List[MedicalRecordListItem]

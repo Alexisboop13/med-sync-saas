@@ -1,7 +1,8 @@
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
+import hashlib
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.api.routes import (
@@ -114,10 +115,49 @@ app.include_router(feedback_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")
 
 
+# Versión publicada: Render pone el commit en RENDER_GIT_COMMIT. La página la lleva
+# en <meta name="app-version"> y la compara con GET /version al volver a la pestaña;
+# si cambió, avisa "Hay una versión nueva" (una pestaña abierta no se recarga sola).
+APP_VERSION = (settings.RENDER_GIT_COMMIT or "dev")[:12]
+
+# no-cache: el navegador siempre pregunta antes de reusar la página; si no cambió,
+# recibe un 304 (barato). Sin esto podía quedarse con una versión vieja un rato.
+_PAGE_CACHE: dict = {}
+
+
+def _page(name: str, request: Request) -> Response:
+    path = _ROOT / name
+    mtime = path.stat().st_mtime
+    cached = _PAGE_CACHE.get(name)
+    if cached is None or cached[0] != mtime:
+        html = path.read_bytes().replace(
+            b"<head>",
+            b'<head>\n  <meta name="app-version" content="' + APP_VERSION.encode() + b'" />',
+            1,
+        )
+        etag = '"' + hashlib.sha256(html).hexdigest()[:32] + '"'
+        cached = (mtime, html, etag)
+        _PAGE_CACHE[name] = cached
+    _, html, etag = cached
+    headers = {"Cache-Control": "no-cache", "ETag": etag}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(content=html, media_type="text/html; charset=utf-8", headers=headers)
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/app", include_in_schema=False)
-async def frontend():
-    return FileResponse(_ROOT / "index.html", media_type="text/html")
+async def frontend(request: Request):
+    return _page("index.html", request)
+
+
+@app.get("/version", include_in_schema=False)
+async def version():
+    return Response(
+        content='{"version": "' + APP_VERSION + '"}',
+        media_type="application/json",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 # Ícono y manifest para "Agregar a pantalla de inicio" (iPhone y Android).
@@ -132,8 +172,8 @@ async def web_manifest():
 # Panel del superadmin. La página es estática y no trae datos: todo sale de
 # /api/v1/admin/*, que responde 404 a quien no sea superadmin.
 @app.get("/admin", include_in_schema=False)
-async def admin_page():
-    return FileResponse(_ROOT / "admin.html", media_type="text/html")
+async def admin_page(request: Request):
+    return _page("admin.html", request)
 
 
 @app.on_event("startup")
