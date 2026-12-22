@@ -1336,7 +1336,9 @@ async def update_appointment(
 
     if "starts_at" in updates or "ends_at" in updates:
         doctor_result = await ctx.db.execute(
-            select(Doctor).where(
+            select(Doctor)
+            .options(selectinload(Doctor.user))
+            .where(
                 Doctor.clinic_id == ctx.clinic_id,
                 Doctor.id == appointment.doctor_id,
             )

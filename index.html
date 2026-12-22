@@ -1665,6 +1665,10 @@
     .avail-chip.free:hover { background: #a7f3d0; }
     .avail-chip.busy   { background: #fee2e2; color: #991b1b; border-color: #fca5a5; cursor: not-allowed; opacity: .65; }
     .avail-label { font-size: .73rem; color: var(--gray-600); margin-top: .3rem; display: block; }
+    /* Horario del doctor elegido en "Nueva cita" (debajo del campo Doctor) */
+    .doc-hours-hint { font-size: .78rem; color: var(--gray-600); margin-top: .35rem; display: block; }
+    .doc-hours-hint[hidden] { display: none; }
+    .doc-hours-hint.off { color: var(--red); font-weight: 600; }
 
     /* ── Toast notifications ── */
     .toast-container {
@@ -4727,6 +4731,7 @@
             </select>
             <div id="cal-doctor-photo" style="width:34px;height:34px;border-radius:50%;background:var(--blue-light);color:var(--blue-dark);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font-size:.72rem;font-weight:700;"></div>
           </div>
+          <span id="cal-doctor-hours" class="doc-hours-hint" aria-live="polite" hidden></span>
         </div>
         <div class="form-group form-group-wide" id="cal-loc-group" style="display:none;">
           <label for="cal-loc-select">Ubicación (opcional)</label>
@@ -9604,6 +9609,37 @@
     box.innerHTML = _initialsAvatar(doc ? doc.full_name : '', 34);
   }
 
+  // Horario del doctor elegido en la fecha elegida, debajo del campo Doctor.
+  // Mismo texto que el error del servidor: "El Dr. Axel atiende ese día de 09:00 a 15:00."
+  const _WH_DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const _WH_DAY_ES   = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const _WH_DAY_PL   = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+
+  function _doctorHoursText(doc, dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y || !m || !d) return null;
+    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const title = doc.title || 'Dr.';
+    const who = doc.full_name ? `${/^dra/i.test(title) ? 'La' : 'El'} ${title} ${doc.full_name}` : 'El doctor';
+    const blocks = ((doc.working_hours || {})[_WH_DAY_KEYS[wd]] || []).filter(b => b && b.start && b.end);
+    if (!blocks.length) return { text: `${who} no atiende los ${_WH_DAY_PL[wd]}.`, off: true };
+    const parts = blocks.map(b => `de ${b.start} a ${b.end}`);
+    const span = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts[0];
+    return { text: `${who} atiende el ${_WH_DAY_ES[wd]} ${span}.`, off: false };
+  }
+
+  function _renderCalDoctorHours() {
+    const el = document.getElementById('cal-doctor-hours');
+    const doctorId = document.getElementById('cal-doctor-select').value;
+    const date     = document.getElementById('cal-appt-date').value;
+    const doc = doctorId ? _doctorMap[doctorId] : null;
+    const info = doc && date ? _doctorHoursText(doc, date) : null;
+    if (!info) { el.hidden = true; el.textContent = ''; return; }
+    el.textContent = info.text;
+    el.classList.toggle('off', info.off);
+    el.hidden = false;
+  }
+
   // Muestra chips de horarios libres/ocupados para el doctor en la fecha seleccionada
   async function onCalDoctorOrDateChange() {
     const doctorId = document.getElementById('cal-doctor-select').value;
@@ -9612,6 +9648,7 @@
     const label    = document.getElementById('cal-avail-label');
 
     _updateCalDoctorPhoto();
+    _renderCalDoctorHours();
 
     if (!doctorId || !date) {
       strip.style.display = 'none';
