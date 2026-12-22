@@ -1,0 +1,71 @@
+# Recordatorios de citas: llama cada hora a POST /internal/agent/run en prod.
+#
+# - El agente busca citas que empiezan en 30 a 120 minutos y manda el
+#   recordatorio una sola vez por cita (correo por Brevo y, si está activo,
+#   WhatsApp). Llamarlo de más no duplica envíos.
+# - Render gratis duerme el servicio: la primera llamada puede tardar ~1 min
+#   en despertarlo, por eso hay reintentos y un tiempo de espera largo.
+# - Logs públicos (repo público): solo se imprimen conteos.
+#
+# Secret requerido (Settings > Secrets and variables > Actions):
+#   AGENT_SECRET_KEY  el mismo valor que AGENT_SECRET_KEY en Render
+
+name: Recordatorios de citas
+
+on:
+  schedule:
+    - cron: "7 * * * *" # cada hora, al minuto 7
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/recordatorios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recordatorios
+  cancel-in-progress: false
+
+jobs:
+  agente:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      APP_URL: https://med-sync-4a8f.onrender.com
+    steps:
+      - name: Revisar que exista el secret
+        env:
+          AGENT_SECRET_KEY: ${{ secrets.AGENT_SECRET_KEY }}
+        run: |
+          if [ -z "$AGENT_SECRET_KEY" ]; then
+            echo "::error::Falta el secret AGENT_SECRET_KEY."; exit 1
+          fi
+
+      - name: Llamar al agente
+        env:
+          AGENT_SECRET_KEY: ${{ secrets.AGENT_SECRET_KEY }}
+        run: |
+          set -uo pipefail
+          for intento in 1 2 3; do
+            code=$(curl -sS -o resp.json -w '%{http_code}' --max-time 120 \
+              -X POST "$APP_URL/internal/agent/run" \
+              -H "Authorization: Bearer $AGENT_SECRET_KEY") || code="000"
+            echo "Intento $intento: HTTP $code"
+            [ "$code" = "200" ] && break
+            case "$code" in
+              401) echo "::error::Render rechazó la llave: el secret AGENT_SECRET_KEY no es igual al de Render."; exit 1 ;;
+              503) echo "::error::Render no tiene AGENT_SECRET_KEY configurada."; exit 1 ;;
+            esac
+            [ "$intento" = 3 ] && { echo "::error::El agente no respondió 200 tras 3 intentos (último: HTTP $code)."; exit 1; }
+            sleep 30
+          done
+          enviados=$(jq -r '.reminders_sent' resp.json)
+          fallidos=$(jq -r '.reminders_failed' resp.json)
+          errores=$(jq -r '.errors | length' resp.json)
+          echo "Recordatorios enviados: $enviados · fallidos: $fallidos · errores: $errores"
+          echo "Recordatorios enviados: $enviados · fallidos: $fallidos · errores: $errores" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$fallidos" != "0" ] || [ "$errores" != "0" ]; then
+            echo "::error::Hubo recordatorios que no se pudieron mandar. Revisa los logs de Render."
+            exit 1
+          fi
