@@ -267,6 +267,7 @@ async def send_reminder(db: AsyncSession, task: ReminderTask) -> bool:
             clinic_name=task.clinic_name,
             starts_at_local=_wa_when(task),
             magic_link=magic_url,
+            minutes_away=minutes_away,
         )
         whatsapp_ok = await send_whatsapp(task.patient_phone, wa_msg)
 

@@ -161,16 +161,27 @@ def format_appointment_confirmation(
     )
 
 
+def time_until_es(minutes_away: int) -> str:
+    """'en 45 minutos', 'en aproximadamente 1 hora', 'en aproximadamente 2 horas'."""
+    m = max(1, int(minutes_away))
+    if m < 60:
+        return "en 1 minuto" if m == 1 else f"en {m} minutos"
+    hours = (m + 30) // 60  # redondeo a la hora más cercana (90 min → 2 horas)
+    return "en aproximadamente 1 hora" if hours == 1 else f"en aproximadamente {hours} horas"
+
+
 def format_appointment_reminder(
     patient_name: str,
     doctor_name: str,
     clinic_name: str,
     starts_at_local: str,
     magic_link: str,
+    minutes_away: int,
 ) -> str:
+    # El agente manda el recordatorio entre 30 y 120 minutos antes de la cita.
     return (
         f"⏰ *Recordatorio — {clinic_name}*\n\n"
-        f"Hola {patient_name}, tu cita es *mañana*.\n\n"
+        f"Hola {patient_name}, tu cita es *{time_until_es(minutes_away)}*.\n\n"
         f"👨‍⚕️ Doctor: {doctor_name}\n"
         f"📅 {starts_at_local}\n\n"
         f"¿Necesitas cancelar o reagendar?\n"
