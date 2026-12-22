@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.scheduler import ReminderTask
 from app.core.config import settings
+from app.core.email import fmt_date_es, fmt_time_es, to_clinic_time
 from app.core.whatsapp import format_appointment_reminder, send_whatsapp, whatsapp_api_enabled
 from app.models.notification import (
     Notification,
@@ -35,11 +36,6 @@ from app.models.notification import (
 )
 
 log = logging.getLogger(__name__)
-
-_ES_MONTHS = (
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-)
 
 _REMINDER_HTML = """\
 <!DOCTYPE html>
@@ -122,16 +118,16 @@ Tu cita es en aproximadamente {minutes_away} minutos.
 """
 
 
+def _wa_when(task: ReminderTask) -> str:
+    local = to_clinic_time(task.starts_at, task.clinic_timezone)
+    return f"{fmt_date_es(local)}, {fmt_time_es(local)}"
+
+
 def _build_email_parts(task: ReminderTask, minutes_away: int) -> tuple[str, str, str]:
     """Devuelve (subject, html_body, text_body)."""
-    date_str = (
-        f"{task.starts_at.day} de "
-        f"{_ES_MONTHS[task.starts_at.month - 1]} de "
-        f"{task.starts_at.year}"
-    )
-    h = task.starts_at.hour % 12 or 12
-    period = "AM" if task.starts_at.hour < 12 else "PM"
-    time_str = f"{h}:{task.starts_at.minute:02d} {period}"
+    local = to_clinic_time(task.starts_at, task.clinic_timezone)
+    date_str = fmt_date_es(local)
+    time_str = fmt_time_es(local)
 
     reason_row = (
         f"<tr><td style='padding:16px 0;border-top:1px solid #e0f2fe;'>"
@@ -269,7 +265,7 @@ async def send_reminder(db: AsyncSession, task: ReminderTask) -> bool:
             patient_name=task.patient_name,
             doctor_name=task.doctor_name,
             clinic_name=task.clinic_name,
-            starts_at_local=task.starts_at.strftime("%d/%m/%Y %H:%M"),
+            starts_at_local=_wa_when(task),
             magic_link=magic_url,
         )
         whatsapp_ok = await send_whatsapp(task.patient_phone, wa_msg)

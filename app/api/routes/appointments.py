@@ -222,6 +222,7 @@ async def create_appointment(
         ends_at=body.ends_at,
         reason=body.reason,
         background_tasks=background_tasks,
+        clinic_tz=await get_clinic_zone(ctx.db, ctx.clinic_id),
     )
 
     return appointment
@@ -954,6 +955,7 @@ async def request_reschedule_public(
         starts_at=appt.starts_at,
         patient_note=body.note,
         background_tasks=background_tasks,
+        clinic_tz=appt.clinic.timezone if appt.clinic else None,
     )
 
     return {"message": "Solicitud enviada", "request_id": str(req.id)}
@@ -1555,6 +1557,7 @@ async def propose_reschedule(
         confirm_url=confirm_url,
         reject_url=reject_url,
         background_tasks=background_tasks,
+        clinic_tz=await get_clinic_zone(ctx.db, ctx.clinic_id),
     )
 
     return appointment

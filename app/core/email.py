@@ -13,13 +13,15 @@ from __future__ import annotations
 import logging
 import smtplib
 import ssl
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 from fastapi import BackgroundTasks
 
 from app.core.config import settings
+from app.services.scheduling import clinic_zone
 
 log = logging.getLogger(__name__)
 
@@ -29,10 +31,31 @@ _ES_MONTHS = (
 )
 
 
+def to_clinic_time(dt: datetime, tz: ZoneInfo | str | None) -> datetime:
+    """Pasa una fecha (UTC en la base) a la hora local de la clínica.
+
+    `tz` es `clinic.timezone` (texto) o un ZoneInfo; si falta o es inválida se
+    usa America/Mexico_City. Una fecha sin zona se toma como UTC.
+    """
+    zone = tz if isinstance(tz, ZoneInfo) else clinic_zone(tz)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(zone)
+
+
+def fmt_date_es(dt: datetime) -> str:
+    """'17 de diciembre de 2026' (dt ya en hora local)."""
+    return f"{dt.day} de {_ES_MONTHS[dt.month - 1]} de {dt.year}"
+
+
 def _fmt_time(dt: datetime) -> str:
-    period = "AM" if dt.hour < 12 else "PM"
+    """'12:30 p.m.' (dt ya en hora local)."""
+    period = "a.m." if dt.hour < 12 else "p.m."
     h = dt.hour % 12 or 12
     return f"{h}:{dt.minute:02d} {period}"
+
+
+fmt_time_es = _fmt_time
 
 
 _HTML = """\
@@ -132,9 +155,7 @@ def _build_mime(
     ends_at: datetime,
     reason: str | None,
 ) -> MIMEMultipart:
-    date_str = (
-        f"{starts_at.day} de {_ES_MONTHS[starts_at.month - 1]} de {starts_at.year}"
-    )
+    date_str = fmt_date_es(starts_at)
     starts_time = _fmt_time(starts_at)
     ends_time = _fmt_time(ends_at)
     reason_row = _REASON_ROW.format(reason=reason) if reason else ""
@@ -308,11 +329,7 @@ def _build_reschedule_mime(
     confirm_url: str,
     reject_url: str,
 ) -> MIMEMultipart:
-    date_str = (
-        f"{proposed_starts_at.day} de "
-        f"{_ES_MONTHS[proposed_starts_at.month - 1]} de "
-        f"{proposed_starts_at.year}"
-    )
+    date_str = fmt_date_es(proposed_starts_at)
     starts_time = _fmt_time(proposed_starts_at)
     ends_time = _fmt_time(proposed_ends_at)
 
@@ -388,9 +405,12 @@ def send_reschedule_proposal(
     confirm_url: str,
     reject_url: str,
     background_tasks: BackgroundTasks,
+    clinic_tz: ZoneInfo | str | None = None,
 ) -> None:
     if not patient_email:
         return
+    proposed_starts_at = to_clinic_time(proposed_starts_at, clinic_tz)
+    proposed_ends_at = to_clinic_time(proposed_ends_at, clinic_tz)
     background_tasks.add_task(
         _send_reschedule_sync,
         patient_email,
@@ -490,7 +510,7 @@ def _send_reschedule_req_sync(
         log.warning("SMTP not configured — skipping reschedule request notification.")
         return
 
-    date_str = f"{starts_at.day} de {_ES_MONTHS[starts_at.month - 1]} de {starts_at.year}"
+    date_str = fmt_date_es(starts_at)
     starts_time = _fmt_time(starts_at)
     note_row = _RESCHEDULE_REQ_NOTE_ROW.format(note=patient_note) if patient_note else ""
     note_line = f"\n  Nota      : {patient_note}" if patient_note else ""
@@ -541,9 +561,11 @@ def send_reschedule_request_notification(
     starts_at: datetime,
     patient_note: str | None,
     background_tasks: BackgroundTasks,
+    clinic_tz: ZoneInfo | str | None = None,
 ) -> None:
     if not notify_email:
         return
+    starts_at = to_clinic_time(starts_at, clinic_tz)
     background_tasks.add_task(
         _send_reschedule_req_sync,
         notify_email,
@@ -680,9 +702,12 @@ def send_appointment_confirmation(
     ends_at: datetime,
     reason: str | None,
     background_tasks: BackgroundTasks,
+    clinic_tz: ZoneInfo | str | None = None,
 ) -> None:
     if not patient_email:
         return
+    starts_at = to_clinic_time(starts_at, clinic_tz)
+    ends_at = to_clinic_time(ends_at, clinic_tz)
     background_tasks.add_task(
         _send_sync,
         patient_email,
@@ -807,7 +832,7 @@ def _send_booking_sync(
         log.warning("SMTP not configured — skipping booking confirmation email.")
         return
 
-    date_str = f"{starts_at.day} de {_ES_MONTHS[starts_at.month - 1]} de {starts_at.year}"
+    date_str = fmt_date_es(starts_at)
     starts_time = _fmt_time(starts_at)
     ends_time = _fmt_time(ends_at)
     reason_row = _REASON_ROW.format(reason=reason) if reason else ""
@@ -973,9 +998,12 @@ def send_booking_confirmation(
     reason: str | None,
     magic_link_url: str,
     background_tasks: BackgroundTasks,
+    clinic_tz: ZoneInfo | str | None = None,
 ) -> None:
     if not patient_email:
         return
+    starts_at = to_clinic_time(starts_at, clinic_tz)
+    ends_at = to_clinic_time(ends_at, clinic_tz)
     background_tasks.add_task(
         _send_booking_sync,
         patient_email,
