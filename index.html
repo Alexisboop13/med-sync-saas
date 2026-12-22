@@ -2541,25 +2541,74 @@
     .cfg-help { font-size: .8rem; color: var(--gray-600); margin-bottom: .5rem; }
     .cfg-opt { font-weight: 400; color: var(--gray-600); }
     .fb-field-error:empty { display: none; }
-    .wh-days { display: flex; flex-direction: column; gap: var(--sp-2, .5rem); }
-    .wh-day { border: 1px solid var(--gray-200); border-radius: 12px; padding: .7rem .85rem; background: var(--white); }
+    /* Horario del doctor: la semana compacta (un renglón por día) */
+    .wh-tabs { display: flex; background: var(--gray-100); border-radius: 10px; padding: 3px; margin-bottom: .75rem; }
+    .wh-tabs button { flex: 1; min-height: 40px; border: 0; background: none; border-radius: 8px; font: inherit; font-size: .88rem; font-weight: 600; color: var(--gray-600); cursor: pointer; }
+    .wh-tabs button[aria-selected="true"] { background: var(--white); color: var(--gray-800); box-shadow: 0 1px 2px rgba(17,20,24,.1); }
+    .wh-sec-title { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray-600); margin: 0 0 .4rem; }
+    #wh-days + .wh-sec-title { margin-top: .8rem; }
+    .wh-tpls { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .3rem; margin-bottom: .6rem; -webkit-overflow-scrolling: touch; }
+    .wh-tpl { flex: none; border: 1px solid var(--gray-200); background: var(--white); border-radius: 999px; padding: .45rem .85rem; min-height: 40px; font: inherit; font-size: .85rem; font-weight: 600; color: var(--gray-800); cursor: pointer; white-space: nowrap; }
+    .wh-tpl[aria-pressed="true"] { background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); }
+    .wh-days { display: flex; flex-direction: column; gap: 6px; }
+    .wh-day { border: 1px solid var(--gray-200); border-radius: 12px; background: var(--white); }
     .wh-day.has-error { border-color: var(--red); }
-    .wh-day-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 36px; }
-    .wh-day-name { font-weight: 700; color: var(--gray-800); }
-    .wh-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-size: .9rem; color: var(--gray-600); user-select: none; }
+    .wh-day-head { display: flex; align-items: center; gap: .25rem; min-height: 48px; padding-right: .25rem; }
+    .wh-switch { display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 48px; cursor: pointer; flex: none; }
     .wh-switch input { width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; margin: 0; }
-    .wh-blocks { display: flex; flex-direction: column; gap: .45rem; margin-top: .55rem; }
-    .wh-block { display: flex; align-items: center; gap: .5rem; }
-    .wh-block input[type="time"] { flex: 1 1 0; min-width: 0; max-width: 150px; padding: .45rem .6rem; min-height: 40px; }
-    .wh-block .wh-to { color: var(--gray-500); font-size: .85rem; }
+    .wh-sum { flex: 1; min-width: 0; display: flex; align-items: center; gap: .6rem; border: 0; background: none; font: inherit; color: var(--gray-800); text-align: left; cursor: pointer; min-height: 44px; padding: 0 .45rem; border-radius: 8px; }
+    .wh-sum:hover { background: var(--gray-50); }
+    .wh-day-name { font-weight: 700; width: 2.6em; flex: none; }
+    .wh-sum-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .wh-day.is-off .wh-sum-txt { color: var(--gray-400); }
+    .wh-chev { flex: none; color: var(--gray-400); transition: transform .15s; }
+    .wh-sum[aria-expanded="true"] .wh-chev { transform: rotate(180deg); }
+    .wh-edit { padding: 0 .65rem .65rem; border-top: 1px solid var(--gray-100); }
+    .wh-edit[hidden], .wh-copy[hidden] { display: none; }
+    .wh-blocks { display: flex; flex-direction: column; gap: .5rem; margin-top: .6rem; }
+    .wh-block { display: flex; align-items: center; gap: .4rem; padding: .5rem; background: var(--gray-50); border-radius: 10px; }
+    .wh-times { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4rem; }
+    .wh-time { display: flex; align-items: center; gap: .35rem; }
+    .wh-time-lbl { width: 3.2em; flex: none; font-size: .8rem; color: var(--gray-600); }
+    .wh-step { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid var(--gray-200); background: var(--white); font-size: 1.25rem; line-height: 1; color: var(--blue-dark); cursor: pointer; }
+    .wh-step:active { background: var(--blue-light); }
+    .wh-time select { flex: 1; min-width: 0; height: 40px; padding: 0 .4rem; font-size: .95rem; font-variant-numeric: tabular-nums; }
     .wh-del { border: 0; background: none; color: var(--gray-500); width: 40px; height: 40px; border-radius: 8px; cursor: pointer; font-size: 1rem; flex: none; }
     .wh-del:hover { background: var(--gray-100); color: var(--red); }
-    .wh-add { margin-top: .45rem; border: 0; background: none; color: var(--blue); font-weight: 600; font-size: .88rem; padding: .35rem 0; cursor: pointer; min-height: 36px; }
-    .wh-off-msg { display: none; margin: .35rem 0 0; color: var(--gray-500); font-size: .88rem; }
-    .wh-day.is-off .wh-blocks, .wh-day.is-off .wh-add { display: none; }
-    .wh-day.is-off .wh-off-msg { display: block; }
-    .wh-day-error { margin: .35rem 0 0; min-height: 0; font-size: .85rem; }
+    .wh-edit-tools { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: .3rem; }
+    .wh-add, .wh-copy-btn { border: 0; background: none; color: var(--blue); font: inherit; font-weight: 600; font-size: .88rem; padding: .35rem 0; cursor: pointer; min-height: 40px; }
+    .wh-copy { margin-top: .3rem; padding: .6rem; border: 1px dashed var(--gray-200); border-radius: 10px; }
+    .wh-copy p { font-size: .85rem; color: var(--gray-600); margin: 0 0 .45rem; }
+    .wh-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .wh-pill { position: relative; }
+    .wh-pill input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .wh-pill span { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 40px; padding: 0 .6rem; border-radius: 999px; border: 1px solid var(--gray-200); background: var(--white); font-size: .85rem; font-weight: 600; color: var(--gray-600); }
+    .wh-pill input:checked + span { background: var(--blue); border-color: var(--blue); color: var(--white); }
+    .wh-pill input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .wh-copy-go { margin-top: .55rem; }
+    .wh-day-error { margin: 0 .75rem .6rem; min-height: 0; font-size: .85rem; }
     .wh-day-error:empty { display: none; }
+    @media (min-width: 640px) { .wh-times { flex-direction: row; gap: 1rem; } .wh-time { flex: 1; } }
+    /* Días sin consulta */
+    .wh-off-help { font-size: .85rem; color: var(--gray-600); margin: 0 0 .6rem; }
+    .wh-off-list { list-style: none; margin: 0 0 .9rem; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+    .wh-off-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .35rem .45rem .75rem; border-radius: 10px; background: var(--gray-50); border: 1px solid var(--gray-200); }
+    .wh-off-item b { display: block; font-weight: 600; }
+    .wh-off-item small { color: var(--gray-600); font-size: .8rem; }
+    .wh-off-del { border: 0; background: none; color: var(--red); font: inherit; font-weight: 600; font-size: .85rem; min-height: 40px; padding: 0 .6rem; cursor: pointer; }
+    .wh-off-empty { font-size: .85rem; color: var(--gray-400); }
+    .wh-off-form { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .6rem; }
+    .wh-off-form label { display: block; font-size: .8rem; font-weight: 600; color: var(--gray-600); margin-bottom: .2rem; }
+    .wh-off-form input { width: 100%; min-height: 42px; }
+    .wh-off-full { grid-column: 1 / -1; }
+    .wh-reasons { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+    .wh-reason { border: 1px solid var(--gray-200); background: var(--white); border-radius: 999px; padding: .3rem .8rem; min-height: 36px; font: inherit; font-size: .82rem; cursor: pointer; }
+    .wh-reason[aria-pressed="true"] { background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); }
+    .wh-off-warn { margin: .6rem 0 0; padding: .6rem .75rem; border-radius: 10px; background: #fdf6e7; color: #6f4700; font-size: .85rem; }
+    .wh-off-warn:empty { display: none; }
+    /* Agenda: día bloqueado de un doctor (fondo rayado) */
+    .fc .fc-bg-event.cal-timeoff { background: repeating-linear-gradient(135deg, rgba(91,100,112,.16) 0 6px, rgba(91,100,112,.05) 6px 12px); opacity: 1; }
+    .cal-off-label { display: block; padding: 2px 4px; font-size: .68rem; font-weight: 600; color: var(--gray-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wh-actions { display: flex; gap: .6rem; justify-content: flex-end; margin-top: var(--sp-4, 1rem); }
     .doc-wh-sum { display: block; margin-top: 2px; font-size: .8rem; color: var(--gray-500); }
     .doc-actions { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; }
@@ -2571,6 +2620,17 @@
       .wh-del { width: 36px; }
       .wh-actions { position: sticky; bottom: 0; background: var(--white); padding: .75rem 0 calc(.25rem + env(safe-area-inset-bottom, 0px)); margin-top: .5rem; }
       .wh-actions .btn { flex: 1; min-height: 48px; justify-content: center; }
+      /* La semana entera a la vista en el celular */
+      #wh-modal { padding: 0; align-items: stretch; }
+      #wh-modal .modal-card { max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0; display: flex; flex-direction: column; }
+      #wh-modal .modal-body { flex: 1; overflow-y: auto; }
+      #wh-modal .modal-header { padding: .6rem 1rem; }
+      #wh-modal .modal-body { padding: .75rem 1rem 0; }
+      #wh-modal .wh-week-title { display: none; }
+      #wh-modal .wh-tabs { margin-bottom: .6rem; }
+      #wh-modal .wh-tpls { margin-bottom: .5rem; }
+      .wh-days { gap: 4px; }
+      .wh-day-head, .wh-switch { min-height: 44px; }
       /* Doctores en tarjetas: los botones quedan siempre a la vista */
       #doctors-table thead { display: none; }
       #doctors-table, #doctors-table tbody { display: block; }
@@ -4238,15 +4298,55 @@
       <button class="modal-close" onclick="closeWhModal()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
-      <p class="wh-sub" id="wh-sub"></p>
-      <div id="wh-error" class="alert alert-error"></div>
-      <div class="wh-tools">
-        <button type="button" class="btn btn-outline btn-sm" onclick="_whCopyMonday()">Copiar el lunes a martes–viernes</button>
+      <p class="wh-sub" id="wh-sub" hidden></p>
+      <div class="wh-tabs" role="tablist" aria-label="Horario">
+        <button type="button" role="tab" id="wh-tab-week" aria-selected="true" aria-controls="wh-pane-week" onclick="_whTab('week')">Semana</button>
+        <button type="button" role="tab" id="wh-tab-off" aria-selected="false" aria-controls="wh-pane-off" onclick="_whTab('off')">Días sin consulta</button>
       </div>
-      <div id="wh-days" class="wh-days"></div>
-      <div class="wh-actions">
-        <button type="button" class="btn btn-outline" onclick="closeWhModal()">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="wh-save-btn" onclick="saveWorkingHours()">Guardar horario</button>
+      <div id="wh-pane-week" role="tabpanel" aria-labelledby="wh-tab-week">
+        <div id="wh-error" class="alert alert-error"></div>
+        <h4 class="wh-sec-title wh-week-title">La semana · toca un día para cambiarlo</h4>
+        <div id="wh-days" class="wh-days"></div>
+        <h4 class="wh-sec-title">Plantillas de un toque</h4>
+        <div class="wh-tpls" id="wh-tpls">
+          <button type="button" class="wh-tpl" data-tpl="split" aria-pressed="false" onclick="_whApplyTemplate('split')">Lun–Vie 9–14 y 16–19</button>
+          <button type="button" class="wh-tpl" data-tpl="full" aria-pressed="false" onclick="_whApplyTemplate('full')">Lun–Vie 9–18</button>
+          <button type="button" class="wh-tpl" data-tpl="morn" aria-pressed="false" onclick="_whApplyTemplate('morn')">Lun–Sáb mañanas</button>
+        </div>
+        <div class="wh-actions">
+          <button type="button" class="btn btn-outline" onclick="closeWhModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="wh-save-btn" onclick="saveWorkingHours()">Guardar horario</button>
+        </div>
+      </div>
+      <div id="wh-pane-off" role="tabpanel" aria-labelledby="wh-tab-off" hidden>
+        <p class="wh-off-help">Vacaciones, congreso, día festivo… Esos días no se pueden agendar citas. No cambia el horario de la semana.</p>
+        <ul id="wh-off-list" class="wh-off-list"></ul>
+        <h4 class="wh-sec-title">Bloquear días</h4>
+        <form id="wh-off-form" class="wh-off-form" novalidate onsubmit="_whAddOff(event)">
+          <div>
+            <label for="wh-off-from">Desde</label>
+            <input type="date" id="wh-off-from" aria-describedby="wh-off-from-err" onchange="_whOffFromChanged()">
+            <p class="fb-field-error" id="wh-off-from-err" role="alert"></p>
+          </div>
+          <div>
+            <label for="wh-off-to">Hasta</label>
+            <input type="date" id="wh-off-to" aria-describedby="wh-off-to-err">
+            <p class="fb-field-error" id="wh-off-to-err" role="alert"></p>
+          </div>
+          <div class="wh-off-full">
+            <label for="wh-off-reason">Motivo <span class="cfg-opt">(opcional)</span></label>
+            <div class="wh-reasons" role="group" aria-label="Motivos comunes">
+              <button type="button" class="wh-reason" aria-pressed="false" onclick="_whPickReason(this)">Vacaciones</button>
+              <button type="button" class="wh-reason" aria-pressed="false" onclick="_whPickReason(this)">Congreso</button>
+              <button type="button" class="wh-reason" aria-pressed="false" onclick="_whPickReason(this)">Día festivo</button>
+            </div>
+            <input type="text" id="wh-off-reason" maxlength="80" placeholder="Ej.: vacaciones" autocomplete="off">
+          </div>
+          <div class="wh-off-full">
+            <button type="submit" class="btn btn-primary btn-block" id="wh-off-btn">Bloquear días</button>
+            <p class="wh-off-warn" id="wh-off-warn" role="status"></p>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -7433,7 +7533,42 @@
       if (fd) fd.innerHTML = '<option value="">Todos los doctores</option>' + opts;
       _renderCalDoctorFilter();
       _refreshExpSelectsIfShown();
+      loadTimeOff();
     } catch (_) {}
+  }
+
+  // Días bloqueados de todos los doctores (un mes atrás a un año adelante).
+  let _timeOff = [];
+  async function loadTimeOff() {
+    try {
+      const today = clinicDateStr();
+      const qs = new URLSearchParams({ start_date: _ymdAdd(today, -30), end_date: _ymdAdd(today, 365) });
+      const res = await fetch(`${API}/api/v1/doctors/time-off?${qs}`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const list = await res.json();
+      const changed = JSON.stringify(list) !== JSON.stringify(_timeOff);
+      _timeOff = list;
+      if (!changed) return;
+      if (calendar) calendar.refetchEvents();
+      _calAvailKey = '';
+      if (document.getElementById('cal-create-modal') && document.getElementById('cal-doctor-select').value) onCalDoctorOrDateChange();
+    } catch (_) {}
+  }
+  function _timeOffFor(doctorId, dateStr) {
+    return _timeOff.find(r => r.doctor_id === doctorId && r.starts_on <= dateStr && dateStr <= r.ends_on) || null;
+  }
+  function _offReason(r) { const t = (r && r.reason) || ''; return t ? t[0].toLowerCase() + t.slice(1) : 'día bloqueado'; }
+  // Fondo rayado en la agenda para los días bloqueados.
+  function _timeOffEvents() {
+    return _timeOff.filter(r => !_hiddenDoctorIds.has(r.doctor_id)).map(r => {
+      const doc = _doctorMap[r.doctor_id];
+      const who = doc && doc.full_name ? `${doc.title || 'Dr.'} ${doc.full_name.split(' ')[0]}` : 'Doctor';
+      return {
+        id: `off-${r.id}`, start: `${r.starts_on}T00:00:00`, end: `${_ymdAdd(r.ends_on, 1)}T00:00:00`,
+        display: 'background', classNames: ['cal-timeoff'], editable: false,
+        title: `${who} · ${r.reason || 'Sin consulta'}`, extendedProps: { timeOff: true, doctor_id: r.doctor_id },
+      };
+    });
   }
 
   // ── Doctors ───────────────────────────────────────────────────────────
@@ -7519,30 +7654,69 @@
     return parts.length ? parts.join(' · ') : 'Sin horario de consulta';
   }
 
+  function _whHHMM(t) { return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; }
+  function _whMin(v) { const [h, m] = String(v).split(':').map(Number); return h * 60 + m; }
+  // Horas cada 30 min (5:00 a.m.–11:30 p.m.) para elegir con un toque.
+  function _whTimeOpts(sel) {
+    const vals = [];
+    for (let t = 5 * 60; t <= 23 * 60 + 30; t += 30) vals.push(_whHHMM(t));
+    if (sel && !vals.includes(sel)) { vals.push(sel); vals.sort(); }
+    return vals.map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${_fmt12(v)}</option>`).join('');
+  }
+
   function _whBlockHtml(day, label, b, idx) {
+    const one = (cls, lbl, v) => {
+      const what = `${label}, ${lbl.toLowerCase()} del bloque ${idx + 1}`;
+      return `<div class="wh-time">
+        <span class="wh-time-lbl">${lbl}</span>
+        <button type="button" class="wh-step" data-step="-30" aria-label="${what}: 30 minutos antes">−</button>
+        <select class="${cls}" aria-label="${what}">${_whTimeOpts(v)}</select>
+        <button type="button" class="wh-step" data-step="30" aria-label="${what}: 30 minutos después">+</button>
+      </div>`;
+    };
     return `<div class="wh-block">
-      <input type="time" class="wh-start" step="900" value="${_escHtml(b.start || '')}" aria-label="${label}, inicio del bloque ${idx + 1}">
-      <span class="wh-to">a</span>
-      <input type="time" class="wh-end" step="900" value="${_escHtml(b.end || '')}" aria-label="${label}, fin del bloque ${idx + 1}">
+      <div class="wh-times">${one('wh-start', 'Inicio', b.start || '09:00')}${one('wh-end', 'Fin', b.end || '14:00')}</div>
       <button type="button" class="wh-del" onclick="_whDel(this)" aria-label="Quitar este bloque" title="Quitar bloque">✕</button>
     </div>`;
+  }
+
+  // "9–14 · 16–19" (con minutos solo si no son en punto) o "Descansa"
+  function _whShortTime(v) { const [h, m] = v.split(':').map(Number); return m ? `${h}:${String(m).padStart(2, '0')}` : String(h); }
+  function _whSumText(blocks) {
+    return blocks.length ? blocks.map(b => `${_whShortTime(b.start)}–${_whShortTime(b.end)}`).join(' · ') : 'Descansa';
   }
 
   function _whRender(wh) {
     document.getElementById('wh-days').innerHTML = _WH_DAYS.map(([d, label]) => {
       const blocks = (wh && wh[d]) || [];
       const on = blocks.length > 0;
+      const others = _WH_DAYS.filter(x => x[0] !== d).map(([d2, l2]) =>
+        `<label class="wh-pill"><input type="checkbox" value="${d2}" aria-label="${l2}"><span>${_WH_SHORT[d2]}</span></label>`).join('');
       return `<section class="wh-day${on ? '' : ' is-off'}" data-day="${d}" aria-label="${label}">
         <div class="wh-day-head">
-          <span class="wh-day-name">${label}</span>
-          <label class="wh-switch"><input type="checkbox" class="wh-on"${on ? ' checked' : ''} onchange="_whToggle('${d}', this.checked)"> Atiende</label>
+          <label class="wh-switch"><input type="checkbox" class="wh-on"${on ? ' checked' : ''} onchange="_whToggle('${d}', this.checked)" aria-label="Atiende el ${label.toLowerCase()}"></label>
+          <button type="button" class="wh-sum" aria-expanded="false" aria-controls="wh-edit-${d}" onclick="_whExpand('${d}')">
+            <span class="wh-day-name">${_WH_SHORT[d]}</span>
+            <span class="wh-sum-txt"></span>
+            <svg class="wh-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
         </div>
-        <div class="wh-blocks">${blocks.map((b, i) => _whBlockHtml(d, label, b, i)).join('')}</div>
-        <button type="button" class="wh-add" onclick="_whAdd('${d}')">+ Agregar bloque</button>
-        <p class="wh-off-msg">Sin consulta</p>
+        <div class="wh-edit" id="wh-edit-${d}" hidden>
+          <div class="wh-blocks">${blocks.map((b, i) => _whBlockHtml(d, label, b, i)).join('')}</div>
+          <div class="wh-edit-tools">
+            <button type="button" class="wh-add" onclick="_whAdd('${d}')">+ Agregar bloque</button>
+            <button type="button" class="wh-copy-btn" aria-expanded="false" onclick="_whCopyOpen('${d}')">Copiar a otros días…</button>
+          </div>
+          <div class="wh-copy" hidden>
+            <p>Copiar el horario del ${label.toLowerCase()} a:</p>
+            <div class="wh-pills" role="group" aria-label="Días a los que se copia">${others}</div>
+            <button type="button" class="btn btn-primary btn-sm wh-copy-go" onclick="_whCopyTo('${d}')">Copiar</button>
+          </div>
+        </div>
         <p class="fb-field-error wh-day-error" id="wh-err-${d}" role="alert"></p>
       </section>`;
     }).join('');
+    _WH_DAYS.forEach(([d]) => _whRefreshSum(d));
   }
 
   // Al corregir un día se quita su aviso (se vuelve a revisar al guardar).
@@ -7554,31 +7728,70 @@
   document.addEventListener('input', e => {
     if (e.target.closest) _whClearErr(e.target.closest('#wh-days .wh-day'));
   });
+  document.addEventListener('change', e => {
+    const sec = e.target.closest && e.target.closest('#wh-days .wh-day');
+    if (sec && e.target.tagName === 'SELECT') { _whClearErr(sec); _whRefreshSum(sec.dataset.day); }
+  });
+  // Botones − / + : media hora antes o después.
+  document.addEventListener('click', e => {
+    const st = e.target.closest && e.target.closest('#wh-days .wh-step');
+    if (!st) return;
+    const sel = st.parentElement.querySelector('select');
+    const vals = [...sel.options].map(o => o.value);
+    const i = Math.max(0, Math.min(vals.length - 1, vals.indexOf(sel.value) + (Number(st.dataset.step) > 0 ? 1 : -1)));
+    if (vals[i] === sel.value) return;
+    sel.value = vals[i];
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   function _whSection(d) { return document.querySelector(`#wh-days .wh-day[data-day="${d}"]`); }
   function _whLabel(d) { return (_WH_DAYS.find(x => x[0] === d) || [d, d])[1]; }
+
+  function _whRefreshSum(d) {
+    const sec = _whSection(d);
+    const blocks = sec.querySelector('.wh-on').checked
+      ? [...sec.querySelectorAll('.wh-block')].map(el => ({
+          start: el.querySelector('.wh-start').value, end: el.querySelector('.wh-end').value })).filter(b => b.start && b.end)
+      : [];
+    sec.querySelector('.wh-sum-txt').textContent = _whSumText(blocks);
+    _whMarkTemplate();
+  }
+
+  function _whExpand(d, force) {
+    const sec = _whSection(d);
+    if (!sec.querySelector('.wh-on').checked) {   // tocar un día de descanso lo activa
+      sec.querySelector('.wh-on').checked = true;
+      _whToggle(d, true);
+      force = true;
+    }
+    const ed = sec.querySelector('.wh-edit');
+    const open = force === undefined ? ed.hidden : force;
+    ed.hidden = !open;
+    sec.querySelector('.wh-sum').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
 
   function _whAdd(d, block) {
     const sec = _whSection(d);
     const list = sec.querySelector('.wh-blocks');
     const n = list.children.length;
-    // Un bloque nuevo empieza donde terminó el anterior (+1 h), o 9–14 si es el primero.
+    // Un bloque nuevo empieza 1 h después de donde terminó el anterior, o 9–14 si es el primero.
     let b = block;
     if (!b) {
       const last = list.lastElementChild;
-      const end = last ? last.querySelector('.wh-end').value : '';
-      if (end && end < '22:00') {
-        const [h, m] = end.split(':').map(Number);
-        const pad = x => String(x).padStart(2, '0');
-        b = { start: `${pad(Math.min(h + 1, 22))}:${pad(m)}`, end: `${pad(Math.min(h + 4, 23))}:${pad(m)}` };
-      } else {
-        b = n ? { start: '', end: '' } : { start: '09:00', end: '14:00' };
-      }
+      const end = last ? _whMin(last.querySelector('.wh-end').value) : null;
+      if (end !== null && end <= 21 * 60) b = { start: _whHHMM(end + 60), end: _whHHMM(Math.min(end + 240, 23 * 60 + 30)) };
+      else b = n ? { start: '20:00', end: '21:00' } : { start: '09:00', end: '14:00' };
     }
     list.insertAdjacentHTML('beforeend', _whBlockHtml(d, _whLabel(d), b, n));
     _whClearErr(sec);
     sec.classList.remove('is-off');
     sec.querySelector('.wh-on').checked = true;
+    _whRefreshSum(d);
+  }
+
+  function _whCollapse(sec) {
+    sec.querySelector('.wh-edit').hidden = true;
+    sec.querySelector('.wh-sum').setAttribute('aria-expanded', 'false');
   }
 
   function _whDel(btn) {
@@ -7588,26 +7801,72 @@
     if (!sec.querySelector('.wh-block')) {      // sin bloques = sin consulta ese día
       sec.classList.add('is-off');
       sec.querySelector('.wh-on').checked = false;
+      _whCollapse(sec);
     }
+    _whRefreshSum(sec.dataset.day);
   }
 
   function _whToggle(d, on) {
     const sec = _whSection(d);
     sec.classList.toggle('is-off', !on);
     if (on && !sec.querySelector('.wh-block')) _whAdd(d);
+    if (!on) _whCollapse(sec);
     document.getElementById(`wh-err-${d}`).textContent = '';
     sec.classList.remove('has-error');
+    _whRefreshSum(d);
   }
 
-  function _whCopyMonday() {
-    const mon = _whRead().mon || [];
-    ['tue', 'wed', 'thu', 'fri'].forEach(d => {
-      const sec = _whSection(d);
-      sec.querySelector('.wh-blocks').innerHTML = '';
-      if (mon.length) mon.forEach(b => _whAdd(d, b));
-      else { sec.classList.add('is-off'); sec.querySelector('.wh-on').checked = false; }
+  // Reemplaza los bloques de un día (vacío = descansa).
+  function _whSetDay(d, blocks) {
+    const sec = _whSection(d);
+    sec.querySelector('.wh-blocks').innerHTML = '';
+    if (blocks.length) blocks.forEach(b => _whAdd(d, b));
+    else { sec.classList.add('is-off'); sec.querySelector('.wh-on').checked = false; _whCollapse(sec); }
+    _whClearErr(sec);
+    _whRefreshSum(d);
+  }
+
+  function _whCopyOpen(d) {
+    const sec = _whSection(d);
+    const box = sec.querySelector('.wh-copy');
+    box.hidden = !box.hidden;
+    sec.querySelector('.wh-copy-btn').setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+  }
+
+  function _whCopyTo(d) {
+    const sec = _whSection(d);
+    const targets = [...sec.querySelectorAll('.wh-copy input:checked')].map(i => i.value);
+    if (!targets.length) { showToast('Elige al menos un día.', 'error'); return; }
+    const src = _whRead()[d] || [];
+    targets.forEach(t => _whSetDay(t, src));
+    sec.querySelectorAll('.wh-copy input').forEach(i => { i.checked = false; });
+    _whCopyOpen(d);
+    showToast(`Se copió el ${_whLabel(d).toLowerCase()} a ${targets.map(t => _WH_SHORT[t]).join(', ')}. Falta guardar.`, 'info');
+  }
+
+  const _WH_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  const _WH_TEMPLATES = {
+    split: { label: 'Lun–Vie 9–14 y 16–19', days: _WH_WEEKDAYS, blocks: [{ start: '09:00', end: '14:00' }, { start: '16:00', end: '19:00' }] },
+    full:  { label: 'Lun–Vie 9–18', days: _WH_WEEKDAYS, blocks: [{ start: '09:00', end: '18:00' }] },
+    morn:  { label: 'Lun–Sáb mañanas (9–14)', days: [..._WH_WEEKDAYS, 'sat'], blocks: [{ start: '09:00', end: '14:00' }] },
+  };
+  function _whTemplateHours(key) {
+    const t = _WH_TEMPLATES[key], wh = {};
+    _WH_DAYS.forEach(([d]) => { wh[d] = t.days.includes(d) ? t.blocks : []; });
+    return wh;
+  }
+  function _whApplyTemplate(key) {
+    const wh = _whTemplateHours(key);
+    _WH_DAYS.forEach(([d]) => _whSetDay(d, wh[d]));
+    showToast(`Plantilla «${_WH_TEMPLATES[key].label}». Ajusta lo que quieras y guarda.`, 'info');
+  }
+  // Marca la plantilla que coincide con lo que hay en pantalla.
+  function _whMarkTemplate() {
+    if (document.querySelectorAll('#wh-days .wh-day').length < 7) return;
+    const cur = JSON.stringify(_whRead());
+    document.querySelectorAll('#wh-tpls .wh-tpl').forEach(b => {
+      b.setAttribute('aria-pressed', JSON.stringify(_whTemplateHours(b.dataset.tpl)) === cur ? 'true' : 'false');
     });
-    showToast('Se copió el horario del lunes a martes–viernes. Falta guardar.', 'info');
   }
 
   // Lee el formulario: { mon: [{start, end}], ..., sun: [] } (día apagado = [])
@@ -7647,7 +7906,122 @@
     _WH_DAYS.forEach(([d]) => {
       document.getElementById(`wh-err-${d}`).textContent = errors[d] || '';
       _whSection(d).classList.toggle('has-error', !!errors[d]);
+      if (errors[d]) _whExpand(d, true);
     });
+  }
+
+  function _whTab(which) {
+    const week = which === 'week';
+    document.getElementById('wh-tab-week').setAttribute('aria-selected', week ? 'true' : 'false');
+    document.getElementById('wh-tab-off').setAttribute('aria-selected', week ? 'false' : 'true');
+    document.getElementById('wh-pane-week').hidden = !week;
+    document.getElementById('wh-pane-off').hidden = week;
+  }
+
+  // ── Días sin consulta (vacaciones, congreso, festivo) ──
+  const _MON_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function _ymdUTC(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+  function _ymdAdd(s, n) { return new Date(_ymdUTC(s) + n * 864e5).toISOString().slice(0, 10); }
+  // '24 dic' · '24 – 31 dic' · '30 dic – 2 ene 2027'
+  function _fmtOffRange(a, b) {
+    const [ya, ma, da] = a.split('-').map(Number), [yb, mb, db] = b.split('-').map(Number);
+    if (a === b) return `${da} ${_MON_SHORT[ma - 1]}`;
+    if (ya === yb && ma === mb) return `${da} – ${db} ${_MON_SHORT[mb - 1]}`;
+    return `${da} ${_MON_SHORT[ma - 1]} – ${db} ${_MON_SHORT[mb - 1]}${yb !== ya ? ' ' + yb : ''}`;
+  }
+
+  async function _whLoadOff() {
+    const ul = document.getElementById('wh-off-list');
+    ul.innerHTML = '<li class="wh-off-empty">Cargando…</li>';
+    try {
+      const res = await fetch(`${API}/api/v1/doctors/${_whDoctorId}/time-off`, { headers: authHeaders() });
+      if (!res.ok) throw new Error();
+      const list = await res.json();
+      if (!list.length) { ul.innerHTML = '<li class="wh-off-empty">No hay días bloqueados.</li>'; return; }
+      ul.innerHTML = list.map(r => {
+        const n = Math.round((_ymdUTC(r.ends_on) - _ymdUTC(r.starts_on)) / 864e5) + 1;
+        const when = _fmtOffRange(r.starts_on, r.ends_on);
+        return `<li class="wh-off-item">
+          <div><b>${when}</b><small>${_escHtml(r.reason || 'Sin consulta')} · ${n} día${n === 1 ? '' : 's'}</small></div>
+          <button type="button" class="wh-off-del" onclick="_whDelOff('${r.id}', this)" aria-label="Quitar el bloqueo del ${when}">Quitar</button>
+        </li>`;
+      }).join('');
+    } catch (_) {
+      ul.innerHTML = '<li class="wh-off-empty">No se pudieron cargar los días bloqueados.</li>';
+    }
+  }
+
+  function _whOffFromChanged() {
+    const from = document.getElementById('wh-off-from').value;
+    const to = document.getElementById('wh-off-to');
+    to.min = from || '';
+    if (from && (!to.value || to.value < from)) to.value = from;
+    document.getElementById('wh-off-from-err').textContent = '';
+  }
+
+  function _whPickReason(btn) {
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    document.querySelectorAll('#wh-off-form .wh-reason').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    document.getElementById('wh-off-reason').value = on ? btn.textContent.trim() : '';
+  }
+
+  async function _whAddOff(e) {
+    e.preventDefault();
+    const from = document.getElementById('wh-off-from').value;
+    const to = document.getElementById('wh-off-to').value || from;
+    const reason = document.getElementById('wh-off-reason').value.trim();
+    const errors = {};
+    if (!from) errors.from = 'Elige desde qué día.';
+    else if (from < clinicDateStr()) errors.from = 'Elige una fecha de hoy en adelante.';
+    if (from && to < from) errors.to = 'Debe ser el mismo día o después de «Desde».';
+    document.getElementById('wh-off-from-err').textContent = errors.from || '';
+    document.getElementById('wh-off-to-err').textContent = errors.to || '';
+    document.getElementById('wh-off-warn').textContent = '';
+    if (errors.from || errors.to) return;
+    const btn = document.getElementById('wh-off-btn');
+    btn.disabled = true; btn.textContent = 'Bloqueando…';
+    try {
+      const res = await fetch(`${API}/api/v1/doctors/${_whDoctorId}/time-off`, {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ starts_on: from, ends_on: to, reason: reason || null }),
+      });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) throw new Error(_apiErrMsg(await res.json().catch(() => ({})), 'No se pudieron bloquear esos días.'));
+      const r = await res.json();
+      showToast(`Listo: ${_fmtOffRange(from, to)} sin consulta.`, 'success');
+      if (r.appointments_in_range) {
+        const n = r.appointments_in_range;
+        document.getElementById('wh-off-warn').textContent =
+          `Ojo: ya ${n === 1 ? 'hay 1 cita agendada' : `hay ${n} citas agendadas`} en esos días. No se cancelan solas; revisa la agenda.`;
+      }
+      document.getElementById('wh-off-form').reset();
+      document.querySelectorAll('#wh-off-form .wh-reason').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      await _whLoadOff();
+      loadTimeOff();
+    } catch (err) {
+      showToast(err.message || 'No se pudieron bloquear esos días.', 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Bloquear días';
+    }
+  }
+
+  async function _whDelOff(id, btn) {
+    const ok = await uiConfirm('Esos días vuelven a tener consulta según el horario de la semana.',
+      { title: '¿Quitar este bloqueo?', okText: 'Quitar', cancelText: 'Volver' });
+    if (!ok) return;
+    btn.disabled = true; btn.textContent = 'Quitando…';
+    try {
+      const res = await fetch(`${API}/api/v1/doctors/${_whDoctorId}/time-off/${id}`, { method: 'DELETE', headers: authHeaders() });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok && res.status !== 404) throw new Error(_apiErrMsg(await res.json().catch(() => ({})), 'No se pudo quitar.'));
+      showToast('Bloqueo quitado.', 'success');
+      await _whLoadOff();
+      loadTimeOff();
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Quitar';
+      showToast(err.message || 'No se pudo quitar.', 'error');
+    }
   }
 
   function openWhModal(doctorId) {
@@ -7656,12 +8030,20 @@
     _whDoctorId = doctorId;
     hideAlert('wh-error');
     const name = d.full_name ? `${d.title || 'Dr.'} ${d.full_name}` : 'el doctor';
-    document.getElementById('wh-sub').textContent =
-      `${name}. Marca los días que atiende y sus horas; puedes poner más de un bloque por día (por ejemplo 9 a 14 y 16 a 19).`;
+    document.getElementById('wh-title').textContent = `Horario · ${name}`;
+    document.getElementById('wh-sub').textContent = '';
+    _whTab('week');
     _whRender(d.working_hours || {});
     _whRenderErrors({});
+    document.getElementById('wh-off-form').reset();
+    document.getElementById('wh-off-warn').textContent = '';
+    ['wh-off-from-err', 'wh-off-to-err'].forEach(id => { document.getElementById(id).textContent = ''; });
+    const today = clinicDateStr();
+    document.getElementById('wh-off-from').min = today;
+    document.getElementById('wh-off-to').min = today;
+    _whLoadOff();
     _ovShow('wh-modal');
-    const first = document.querySelector('#wh-days .wh-on');
+    const first = document.querySelector('#wh-days .wh-sum');
     if (first) first.focus();
   }
 
@@ -8605,6 +8987,9 @@
       // El resto (motivo, ubicación, notas, estado) va en el tooltip al pasar
       // el mouse y en el modal de detalle al hacer clic — no en el bloque.
       eventContent(arg) {
+        if (arg.event.display === 'background') {
+          return { html: `<span class="cal-off-label">${_escHtml(arg.event.title)}</span>` };
+        }
         const a       = arg.event.extendedProps;
         const isMonth = arg.view.type === 'dayGridMonth';
         const timeStr = !isMonth && arg.event.start
@@ -8645,7 +9030,7 @@
 
       eventMouseEnter(info) {
         const tip = document.getElementById('cal-tooltip');
-        if (!tip) return;
+        if (!tip || info.event.display === 'background') return;
         const a     = info.event.extendedProps;
         const start = info.event.start
           ? info.event.start.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
@@ -8695,7 +9080,7 @@
           let list = Array.isArray(data) ? data : (data.items || []);
           // Filtro por doctor (pills arriba del calendario) — despeja días saturados.
           if (_hiddenDoctorIds.size) list = list.filter(a => !_hiddenDoctorIds.has(a.doctor_id));
-          successCb(list.map(apptToEvent));
+          successCb(list.map(apptToEvent).concat(_timeOffEvents()));
         } catch (err) {
           if (seq !== _calEventsFetchSeq) return;
           failureCb(err);
@@ -8709,12 +9094,13 @@
       // (en ese caso no hay fetch nuevo, pero eventsSet igual se dispara).
       eventsSet(events) {
         if (!calendar || calendar.view.type !== 'dayGridMonth') return;
-        _calDayGroups = _groupApptsByDay(events.map(ev => ev.extendedProps));
+        _calDayGroups = _groupApptsByDay(events.filter(ev => ev.display !== 'background').map(ev => ev.extendedProps));
         _renderMonthDaySummaries();
         _renderDayPanel();
       },
 
       eventClick(info) {
+        if (info.event.display === 'background') return;
         _hideTooltip();
         openApptDetailModal(info.event);
       },
@@ -8766,7 +9152,7 @@
         let conflictMsg = null;
 
         calendar.getEvents().forEach(ev => {
-          if (ev.id === info.event.id) return;
+          if (ev.id === info.event.id || ev.display === 'background') return;
           if (ev.extendedProps?.doctor_id !== doctorId) return;
           const st = (ev.extendedProps?.status || '').toLowerCase();
           if (['canceled', 'canceled_by_patient', 'no_show', 'completed'].includes(st)) return;
@@ -9698,12 +10084,18 @@
   const _WH_DAY_ES   = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const _WH_DAY_PL   = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
 
+  function _docWho(doc) {
+    const title = doc.title || 'Dr.';
+    return doc.full_name ? `${/^dra/i.test(title) ? 'La' : 'El'} ${title} ${doc.full_name}` : 'El doctor';
+  }
+
   function _doctorHoursText(doc, dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
     if (!y || !m || !d) return null;
     const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    const title = doc.title || 'Dr.';
-    const who = doc.full_name ? `${/^dra/i.test(title) ? 'La' : 'El'} ${title} ${doc.full_name}` : 'El doctor';
+    const who = _docWho(doc);
+    const off = _timeOffFor(doc.id, dateStr);
+    if (off) return { text: `${who} no atiende ese día (${_offReason(off)}).`, off: true };
     const blocks = ((doc.working_hours || {})[_WH_DAY_KEYS[wd]] || []).filter(b => b && b.start && b.end);
     if (!blocks.length) return { text: `${who} no atiende los ${_WH_DAY_PL[wd]}.`, off: true };
     const parts = blocks.map(b => `de ${b.start} a ${b.end}`);
@@ -9745,6 +10137,14 @@
     if (!doctorId || !date) {
       strip.style.display = 'none';
       label.style.display = 'none';
+      return;
+    }
+
+    const off = _timeOffFor(doctorId, date);
+    if (off) {
+      strip.style.display = 'none';
+      label.style.display = 'block';
+      label.textContent = `${_docWho(_doctorMap[doctorId] || {})} no atiende ese día (${_offReason(off)}). Elige otra fecha.`;
       return;
     }
 

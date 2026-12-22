@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -201,3 +201,39 @@ class DoctorAvailableResponse(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── Días bloqueados ───────────────────────────────────────────────────────────
+
+class TimeOffCreate(BaseModel):
+    starts_on: date
+    ends_on: Optional[date] = None      # vacío = un solo día
+    reason: Optional[str] = Field(default=None, max_length=80)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _strip_reason(cls, v):
+        if v is None:
+            return None
+        v = str(v).strip()
+        return v or None
+
+    @model_validator(mode="after")
+    def _check_range(self):
+        if self.ends_on is None:
+            self.ends_on = self.starts_on
+        if self.ends_on < self.starts_on:
+            raise ValueError("La fecha final no puede ser antes de la inicial.")
+        if (self.ends_on - self.starts_on).days > 365:
+            raise ValueError("Un bloqueo puede durar hasta un año.")
+        return self
+
+
+class TimeOffResponse(BaseModel):
+    id: uuid.UUID
+    doctor_id: uuid.UUID
+    starts_on: date
+    ends_on: date
+    reason: Optional[str] = None
+    # Al crear: citas agendadas que ya había en esos días (no se cancelan solas).
+    appointments_in_range: int = 0

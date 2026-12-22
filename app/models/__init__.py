@@ -37,6 +37,7 @@ from app.models.user import User, Role  # noqa: F401
 
 # ── 4. Doctor (FK → users + clinics) ─────────────────────────────────────────
 from app.models.doctor import Doctor  # noqa: F401
+from app.models.doctor_time_off import DoctorTimeOff  # noqa: F401
 
 # ── 5. Patient (FK → clinics only) ───────────────────────────────────────────
 from app.models.patient import Patient  # noqa: F401

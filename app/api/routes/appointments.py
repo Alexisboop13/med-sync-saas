@@ -30,6 +30,9 @@ from app.models.patient import Patient
 from app.models.user import Role
 from app.models.appointment_note import AppointmentNote
 from app.services.scheduling import (
+    assert_not_time_off,
+    clinic_zone,
+    time_off_days,
     doctor_display_name,
     get_clinic_zone,
     iter_day_slots,
@@ -169,6 +172,7 @@ async def create_appointment(
 
     tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
     _validate_working_hours(doctor, body.starts_at, body.ends_at, tz)
+    await assert_not_time_off(ctx.db, doctor, body.starts_at, body.ends_at, tz)
     await _assert_no_overlap(ctx, body.doctor_id, body.starts_at, body.ends_at)
 
     appointment = Appointment(
@@ -806,13 +810,14 @@ async def get_public_slots(
         )
     )
     booked = [(a.starts_at, a.ends_at) for a in result.scalars().all()]
+    off_days = await time_off_days(db, doctor.clinic_id, doctor.id, start_date, end_date)
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
 
     slots: list[SlotItem] = []
     current = start_date
     while current <= end_date:
-        for slot_start, slot_end in iter_day_slots(doctor, current, tz, duration):
+        for slot_start, slot_end in ([] if current in off_days else iter_day_slots(doctor, current, tz, duration)):
             if not any(bs < slot_end and be > slot_start for bs, be in booked):
                 slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
         current += timedelta(days=1)
@@ -856,6 +861,9 @@ async def update_appointment_public(
     tz_name = (appt.clinic.timezone if appt.clinic else None) or "America/Mexico_City"
 
     if body.action == "reschedule":
+        # Días bloqueados del doctor (vacaciones, etc.): tampoco por el enlace.
+        if appt.doctor is not None:
+            await assert_not_time_off(db, appt.doctor, body.new_starts_at, body.new_ends_at, clinic_zone(tz_name))
         conflict_q = select(Appointment).where(
             Appointment.clinic_id == appt.clinic_id,
             Appointment.doctor_id == appt.doctor_id,
@@ -1367,6 +1375,7 @@ async def update_appointment(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Doctor not found.")
         tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
         _validate_working_hours(doctor, new_starts, new_ends, tz)
+        await assert_not_time_off(ctx.db, doctor, new_starts, new_ends, tz)
         await _assert_no_overlap(ctx, appointment.doctor_id, new_starts, new_ends, exclude_id=appointment_id)
 
     for field, value in updates.items():
