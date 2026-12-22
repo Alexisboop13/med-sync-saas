@@ -46,7 +46,7 @@ from app.models.doctor import Doctor
 from app.models.email_verification import EmailVerification
 from app.models.patient import Patient
 from app.schemas.appointment import SlotItem, SlotsResponse
-from app.services.scheduling import clinic_zone, iter_day_slots, local_day_start
+from app.services.scheduling import assert_not_time_off, clinic_zone, iter_day_slots, local_day_start, time_off_days
 from app.services.scheduling import validate_working_hours as _validate_working_hours
 
 router = APIRouter(tags=["Public Booking"])
@@ -328,6 +328,7 @@ async def get_booking_slots(
         )
     )
     booked = [(r.starts_at, r.ends_at) for r in booked_result.all()]
+    off_days = await time_off_days(db, clinic.id, doctor.id, start_date, end_date)
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
     now = datetime.now(timezone.utc)
@@ -335,7 +336,7 @@ async def get_booking_slots(
     slots: list[SlotItem] = []
     current = start_date
     while current <= end_date:
-        for slot_start, slot_end in iter_day_slots(doctor, current, tz, duration):
+        for slot_start, slot_end in ([] if current in off_days else iter_day_slots(doctor, current, tz, duration)):
             # Skip slots in the past (add 15-min buffer)
             if slot_start > now + timedelta(minutes=15):
                 if not any(bs < slot_end and be > slot_start for bs, be in booked):
@@ -414,6 +415,7 @@ async def create_public_booking(
 
     # Validate time slot is within doctor's working hours
     _validate_working_hours(doctor, body.starts_at, body.ends_at, clinic_zone(clinic.timezone))
+    await assert_not_time_off(db, doctor, body.starts_at, body.ends_at, clinic_zone(clinic.timezone))
 
     # Overlap check (service layer guard)
     await _assert_no_overlap(db, clinic.id, body.doctor_id, body.starts_at, body.ends_at)

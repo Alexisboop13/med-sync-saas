@@ -15,10 +15,20 @@ from app.core.crypto import decrypt
 from app.core.limiter import limiter
 from app.models.appointment import ACTIVE_STATUSES, Appointment
 from app.models.doctor import Doctor
+from app.models.doctor_time_off import DoctorTimeOff
 from app.models.user import User
 from app.schemas.appointment import SlotItem, SlotsResponse
-from app.services.scheduling import get_clinic_zone, iter_day_slots, local_day_bounds, local_day_start
+from app.services.scheduling import (
+    fmt_day_range_es,
+    get_clinic_zone,
+    iter_day_slots,
+    local_day_bounds,
+    local_day_start,
+    time_off_days,
+)
 from app.schemas.doctor import (
+    TimeOffCreate,
+    TimeOffResponse,
     DoctorAvailableResponse,
     DoctorCreate,
     DoctorResponse,
@@ -136,6 +146,137 @@ async def list_doctors(
     return [_build_response(d) for d in result.scalars().all()]
 
 
+def _time_off_out(row: DoctorTimeOff, appts: int = 0) -> TimeOffResponse:
+    return TimeOffResponse(
+        id=row.id, doctor_id=row.doctor_id, starts_on=row.starts_on, ends_on=row.ends_on,
+        reason=row.reason_enc, appointments_in_range=appts,
+    )
+
+
+def _assert_own_schedule(current_user, doctor: Doctor) -> None:
+    if current_user.role == Role.DOCTOR and doctor.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Solo puedes cambiar tu propio horario.")
+
+
+@router.get("/time-off", response_model=List[TimeOffResponse])
+@limiter.limit("100/minute")
+async def list_clinic_time_off(
+    request: Request,
+    ctx: TenantContext,
+    _: AnyStaff,
+    start_date: date = Query(...),
+    end_date: date = Query(...),
+):
+    """Días bloqueados de todos los doctores que tocan el rango (para la agenda)."""
+    if end_date < start_date or (end_date - start_date).days > 400:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Rango de fechas inválido.")
+    rows = (await ctx.db.execute(
+        select(DoctorTimeOff).where(
+            DoctorTimeOff.clinic_id == ctx.clinic_id,
+            DoctorTimeOff.starts_on <= end_date,
+            DoctorTimeOff.ends_on >= start_date,
+        ).order_by(DoctorTimeOff.starts_on)
+    )).scalars().all()
+    return [_time_off_out(r) for r in rows]
+
+
+@router.get("/{doctor_id}/time-off", response_model=List[TimeOffResponse])
+@limiter.limit("100/minute")
+async def list_doctor_time_off(
+    request: Request,
+    doctor_id: uuid.UUID,
+    ctx: TenantContext,
+    _: AnyStaff,
+):
+    """Bloqueos de hoy en adelante de un doctor."""
+    doctor = await _get_doctor_or_404(ctx.db, ctx.clinic_id, doctor_id)
+    today = datetime.now(await get_clinic_zone(ctx.db, ctx.clinic_id)).date()
+    rows = (await ctx.db.execute(
+        select(DoctorTimeOff).where(
+            DoctorTimeOff.clinic_id == ctx.clinic_id,
+            DoctorTimeOff.doctor_id == doctor.id,
+            DoctorTimeOff.ends_on >= today,
+        ).order_by(DoctorTimeOff.starts_on)
+    )).scalars().all()
+    return [_time_off_out(r) for r in rows]
+
+
+@router.post("/{doctor_id}/time-off", response_model=TimeOffResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("30/minute")
+async def create_doctor_time_off(
+    request: Request,
+    doctor_id: uuid.UUID,
+    body: TimeOffCreate,
+    ctx: TenantContext,
+    current_user: DoctorOrAbove,
+):
+    """Bloquear días sin tocar el horario semanal. Dueño: cualquier doctor; doctor: solo el suyo."""
+    doctor = await _get_doctor_or_404(ctx.db, ctx.clinic_id, doctor_id)
+    _assert_own_schedule(current_user, doctor)
+    tz = await get_clinic_zone(ctx.db, ctx.clinic_id)
+    if body.ends_on < datetime.now(tz).date():
+        raise HTTPException(status_code=422, detail="Elige fechas de hoy en adelante.")
+    clash = (await ctx.db.execute(
+        select(DoctorTimeOff).where(
+            DoctorTimeOff.clinic_id == ctx.clinic_id,
+            DoctorTimeOff.doctor_id == doctor.id,
+            DoctorTimeOff.starts_on <= body.ends_on,
+            DoctorTimeOff.ends_on >= body.starts_on,
+        ).limit(1)
+    )).scalar_one_or_none()
+    if clash is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ya hay días bloqueados {fmt_day_range_es(clash.starts_on, clash.ends_on)}.",
+        )
+    row = DoctorTimeOff(
+        clinic_id=ctx.clinic_id, doctor_id=doctor.id,
+        starts_on=body.starts_on, ends_on=body.ends_on, reason_enc=body.reason,
+    )
+    ctx.db.add(row)
+    await ctx.db.flush()
+    # Citas que ya estaban agendadas esos días: no se cancelan solas, se avisa.
+    range_start = local_day_start(body.starts_on, tz)
+    range_end = local_day_start(body.ends_on + timedelta(days=1), tz)
+    appts = (await ctx.db.execute(
+        select(Appointment.id).where(
+            Appointment.clinic_id == ctx.clinic_id,
+            Appointment.doctor_id == doctor.id,
+            Appointment.status.in_([s.value for s in ACTIVE_STATUSES]),
+            Appointment.starts_at < range_end,
+            Appointment.ends_at > range_start,
+        )
+    )).all()
+    out = _time_off_out(row, len(appts))
+    await ctx.db.commit()
+    return out
+
+
+@router.delete("/{doctor_id}/time-off/{time_off_id}", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit("30/minute")
+async def delete_doctor_time_off(
+    request: Request,
+    doctor_id: uuid.UUID,
+    time_off_id: uuid.UUID,
+    ctx: TenantContext,
+    current_user: DoctorOrAbove,
+):
+    doctor = await _get_doctor_or_404(ctx.db, ctx.clinic_id, doctor_id)
+    _assert_own_schedule(current_user, doctor)
+    row = (await ctx.db.execute(
+        select(DoctorTimeOff).where(
+            DoctorTimeOff.clinic_id == ctx.clinic_id,
+            DoctorTimeOff.doctor_id == doctor.id,
+            DoctorTimeOff.id == time_off_id,
+        )
+    )).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bloqueo no encontrado.")
+    await ctx.db.delete(row)
+    await ctx.db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/available", response_model=List[DoctorAvailableResponse])
 @limiter.limit("100/minute")
 async def get_available_doctors(
@@ -220,8 +361,9 @@ async def get_available_slots(
 
     duration = timedelta(minutes=max(doctor.appointment_duration_minutes, 1))
 
+    off = await time_off_days(ctx.db, ctx.clinic_id, doctor.id, slot_date, slot_date)
     slots: list[SlotItem] = []
-    for slot_start, slot_end in iter_day_slots(doctor, slot_date, tz, duration):
+    for slot_start, slot_end in ([] if slot_date in off else iter_day_slots(doctor, slot_date, tz, duration)):
         if not any(bs < slot_end and be > slot_start for bs, be in booked):
             slots.append(SlotItem(starts_at=slot_start, ends_at=slot_end))
 

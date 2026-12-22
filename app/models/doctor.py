@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from app.models.user import User
     from app.models.appointment import Appointment
     from app.models.medical_record import MedicalRecord
+    from app.models.doctor_time_off import DoctorTimeOff
 
 
 class Doctor(TenantBase):
@@ -152,6 +153,15 @@ class Doctor(TenantBase):
         "MedicalRecord",
         back_populates="doctor",
         lazy="select",
+    )
+
+    # Días bloqueados (vacaciones, congreso...). Sin el doctor no tienen sentido.
+    time_off: Mapped[List["DoctorTimeOff"]] = relationship(
+        "DoctorTimeOff",
+        back_populates="doctor",
+        lazy="select",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
     # ── Composite indexes ─────────────────────────────────────────────────────

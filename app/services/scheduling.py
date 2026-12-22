@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.crypto import decrypt
 from app.models.clinic import Clinic
 from app.models.doctor import Doctor
+from app.models.doctor_time_off import DoctorTimeOff
 
 DAY_ABBR = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 _DAY_NAMES_PLURAL_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"]
@@ -123,6 +124,74 @@ def _fmt_blocks(schedule: list) -> str:
     return ", ".join(parts[:-1]) + " y " + parts[-1]
 
 
+def _doctor_subject(doctor: Doctor) -> str:
+    """'El Dr. Axel' / 'La Dra. Ana' / 'El doctor'."""
+    who = doctor_display_name(doctor)
+    article = "La" if (doctor.title or "").lower().startswith("dra") else "El"
+    return f"{article} {who}" if who else "El doctor"
+
+
+_MONTHS_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+              "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def fmt_day_range_es(a: date, b: date) -> str:
+    """'el 24 de diciembre' / 'del 24 al 31 de diciembre' / 'del 30 de diciembre al 2 de enero'."""
+    if a == b:
+        return f"el {a.day} de {_MONTHS_ES[a.month - 1]}"
+    if (a.year, a.month) == (b.year, b.month):
+        return f"del {a.day} al {b.day} de {_MONTHS_ES[b.month - 1]}"
+    return f"del {a.day} de {_MONTHS_ES[a.month - 1]} al {b.day} de {_MONTHS_ES[b.month - 1]}"
+
+
+async def time_off_days(
+    db: AsyncSession, clinic_id: uuid.UUID, doctor_id: uuid.UUID, start: date, end: date
+) -> set[date]:
+    """Días locales (start..end) en que el doctor tiene un bloqueo."""
+    rows = (await db.execute(
+        select(DoctorTimeOff.starts_on, DoctorTimeOff.ends_on).where(
+            DoctorTimeOff.clinic_id == clinic_id,
+            DoctorTimeOff.doctor_id == doctor_id,
+            DoctorTimeOff.starts_on <= end,
+            DoctorTimeOff.ends_on >= start,
+        )
+    )).all()
+    out: set[date] = set()
+    for a, b in rows:
+        d = max(a, start)
+        while d <= min(b, end):
+            out.add(d)
+            d += timedelta(days=1)
+    return out
+
+
+async def assert_not_time_off(
+    db: AsyncSession, doctor: Doctor, starts_at: datetime, ends_at: datetime, tz: ZoneInfo
+) -> None:
+    """422 si la cita cae en un día bloqueado del doctor (vacaciones, etc.)."""
+    first = to_local(starts_at, tz).date()
+    last = to_local(ends_at - timedelta(microseconds=1), tz).date() if ends_at > starts_at else first
+    row = (await db.execute(
+        select(DoctorTimeOff).where(
+            DoctorTimeOff.clinic_id == doctor.clinic_id,
+            DoctorTimeOff.doctor_id == doctor.id,
+            DoctorTimeOff.starts_on <= last,
+            DoctorTimeOff.ends_on >= first,
+        ).order_by(DoctorTimeOff.starts_on).limit(1)
+    )).scalar_one_or_none()
+    if row is None:
+        return
+    reason = (row.reason_enc or "").strip()
+    why = f" ({reason[0].lower() + reason[1:]})" if reason else ""
+    raise HTTPException(
+        status_code=422,
+        detail=(
+            f"{_doctor_subject(doctor)} no atiende {fmt_day_range_es(row.starts_on, row.ends_on)}{why}. "
+            "Por favor selecciona otro día."
+        ),
+    )
+
+
 def validate_working_hours(
     doctor: Doctor, starts_at: datetime, ends_at: datetime, tz: ZoneInfo
 ) -> None:
@@ -136,9 +205,7 @@ def validate_working_hours(
     day_key = DAY_ABBR[local_start.weekday()]
     schedule = working_hours.get(day_key, [])
 
-    who = doctor_display_name(doctor)
-    article = "La" if (doctor.title or "").lower().startswith("dra") else "El"
-    subject = f"{article} {who}" if who else "El doctor"
+    subject = _doctor_subject(doctor)
     if not schedule:
         raise HTTPException(
             status_code=422,
