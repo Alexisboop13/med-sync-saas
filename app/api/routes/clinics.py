@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 from sqlalchemy import select
 
 from app.api.deps import OwnerOnly, TenantContext
@@ -51,6 +51,41 @@ class NotifyEmailPatch(BaseModel):
     notify_email: Optional[EmailStr] = None
 
 
+def normalize_mx_phone(value: Optional[str]) -> Optional[str]:
+    """'55 1234-5678', '+52 55 1234 5678' → '5512345678'. Vacío → None.
+    Lanza ValueError si no quedan 10 dígitos."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if any(not (ch.isdigit() or ch in " +-().") for ch in text):
+        raise ValueError("El teléfono debe tener 10 dígitos.")
+    digits = "".join(ch for ch in text if ch.isdigit())
+    if not digits:
+        return None
+    if len(digits) == 12 and digits.startswith("52"):
+        digits = digits[2:]
+    if len(digits) != 10:
+        raise ValueError("El teléfono debe tener 10 dígitos.")
+    return digits
+
+
+class ClinicContactResponse(BaseModel):
+    phone: Optional[str] = None
+    whatsapp: Optional[str] = None
+
+
+class ClinicContactPatch(BaseModel):
+    phone: Optional[str] = None
+    whatsapp: Optional[str] = None
+
+    @field_validator("phone", "whatsapp", mode="before")
+    @classmethod
+    def _ten_digits(cls, v):
+        return normalize_mx_phone(v)
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.get("/me/notify-email", response_model=NotifyEmailResponse)
@@ -84,3 +119,35 @@ async def update_notify_email(
     clinic.notify_email = str(body.notify_email) if body.notify_email else None
     await ctx.db.commit()
     return NotifyEmailResponse(notify_email=clinic.notify_email)
+
+
+@router.get("/me/contact", response_model=ClinicContactResponse)
+@limiter.limit("30/minute")
+async def get_clinic_contact(
+    request: Request,
+    ctx: TenantContext,
+    _: OwnerOnly,
+) -> ClinicContactResponse:
+    result = await ctx.db.execute(select(Clinic).where(Clinic.id == ctx.clinic_id))
+    clinic = result.scalar_one_or_none()
+    if clinic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clinic not found.")
+    return ClinicContactResponse(phone=clinic.phone_enc, whatsapp=clinic.whatsapp_enc)
+
+
+@router.patch("/contact", response_model=ClinicContactResponse)
+@limiter.limit("10/minute")
+async def update_clinic_contact(
+    request: Request,
+    body: ClinicContactPatch,
+    ctx: TenantContext,
+    _: OwnerOnly,
+) -> ClinicContactResponse:
+    result = await ctx.db.execute(select(Clinic).where(Clinic.id == ctx.clinic_id))
+    clinic = result.scalar_one_or_none()
+    if clinic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clinic not found.")
+    clinic.phone_enc = body.phone
+    clinic.whatsapp_enc = body.whatsapp
+    await ctx.db.commit()
+    return ClinicContactResponse(phone=body.phone, whatsapp=body.whatsapp)

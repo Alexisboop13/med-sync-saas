@@ -30,6 +30,7 @@ from app.models.patient import Patient
 from app.models.user import Role
 from app.models.appointment_note import AppointmentNote
 from app.services.scheduling import (
+    doctor_display_name,
     get_clinic_zone,
     iter_day_slots,
     local_day_bounds,
@@ -683,7 +684,7 @@ def _to_local(dt: datetime, tz_name: str) -> datetime:
 
 def _fmt_time(dt: datetime, use_12h: bool) -> str:
     if use_12h:
-        period = "AM" if dt.hour < 12 else "PM"
+        period = "a.m." if dt.hour < 12 else "p.m."
         h12 = dt.hour % 12 or 12
         return f"{h12}:{dt.minute:02d} {period}"
     return f"{dt.hour}:{dt.minute:02d}"
@@ -744,7 +745,25 @@ def _public_response(appt: Appointment, tz_name: str = "America/Mexico_City") ->
         formatted_time=formatted_time,
         can_cancel=can_cancel,
         patient_confirmed_at=appt.patient_confirmed_at,
+        **_public_extras(appt, tz_name),
     )
+
+
+def _public_extras(appt: Appointment, tz_name: str) -> dict:
+    """Datos de solo lectura para la página del paciente: consultorio y "Dr. Axel"."""
+    clinic = appt.clinic
+    phone = getattr(clinic, "phone_enc", None) if clinic else None
+    whatsapp = (getattr(clinic, "whatsapp_enc", None) if clinic else None) or phone
+    doctor_display = ""
+    if appt.doctor:
+        doctor_display = doctor_display_name(appt.doctor)
+    return {
+        "doctor_display": doctor_display,
+        "clinic_name": (clinic.name if clinic else "") or "",
+        "clinic_phone": phone,
+        "clinic_whatsapp": whatsapp,
+        "clinic_timezone": tz_name,
+    }
 
 
 @router.get("/public/slots", response_model=SlotsResponse)

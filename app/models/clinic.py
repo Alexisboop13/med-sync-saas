@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy import Boolean, DateTime, Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.db.types import NullableEncryptedString
 from app.models.base import SystemBase
 
 if TYPE_CHECKING:
@@ -107,6 +108,12 @@ class Clinic(SystemBase):
         nullable=True,
         comment="Inbox for patient reschedule-request notifications. Falls back to owner email.",
     )
+
+    # Teléfono del consultorio (10 dígitos, México). Se le muestra al paciente
+    # para llamar o escribir por WhatsApp. Cifrado como todo teléfono.
+    phone_enc: Mapped[Optional[str]] = mapped_column(NullableEncryptedString, nullable=True)
+    # WhatsApp del consultorio; si está vacío se usa phone_enc.
+    whatsapp_enc: Mapped[Optional[str]] = mapped_column(NullableEncryptedString, nullable=True)
 
     is_active: Mapped[bool] = mapped_column(
         Boolean,

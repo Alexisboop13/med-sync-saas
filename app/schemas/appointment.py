@@ -139,6 +139,12 @@ class PublicAppointmentResponse(BaseModel):
     formatted_time: str = ""
     patient_confirmed_at: Optional[datetime] = None
     can_cancel: bool = True
+    # Solo lectura, para la página del paciente.
+    doctor_display: str = ""            # "Dr. Axel"
+    clinic_name: str = ""
+    clinic_phone: Optional[str] = None  # 10 dígitos
+    clinic_whatsapp: Optional[str] = None  # WhatsApp, o el teléfono si no hay
+    clinic_timezone: str = "America/Mexico_City"
 
 
 class PublicAppointmentAction(BaseModel):
