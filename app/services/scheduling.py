@@ -24,14 +24,15 @@ from typing import Iterator, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import inspect as sa_inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.crypto import decrypt
 from app.models.clinic import Clinic
 from app.models.doctor import Doctor
 
 DAY_ABBR = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-_DAY_NAMES_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+_DAY_NAMES_PLURAL_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"]
 
 DEFAULT_TIMEZONE = "America/Mexico_City"
 
@@ -89,6 +90,39 @@ def iter_day_slots(
 
 # ── Validación de horario ─────────────────────────────────────────────────────
 
+def doctor_display_name(doctor: Doctor) -> str:
+    """'Dr. Axel' (título + nombre). Usa `doctor.user` solo si ya está cargado
+    (en async no se puede cargar perezosamente); si no hay nombre, ''."""
+    user = None
+    if "user" not in sa_inspect(doctor).unloaded:
+        user = doctor.user
+    name = getattr(user, "full_name_enc", None) if user else None
+    # El nombre del usuario puede venir con una capa de cifrado de más
+    # (deuda conocida del registro): se descifra mientras se pueda.
+    for _ in range(2):
+        if not name:
+            break
+        try:
+            name = decrypt(name)
+        except Exception:
+            break
+    if not name:
+        return ""
+    return f"{doctor.title or 'Dr.'} {name}".strip()
+
+
+def _fmt_blocks(schedule: list) -> str:
+    """'de 09:00 a 14:00 y de 16:00 a 19:00'."""
+    parts = [
+        f"de {b.get('start', '?')} a {b.get('end', '?')}"
+        for b in schedule
+        if isinstance(b, dict)
+    ]
+    if len(parts) <= 1:
+        return "".join(parts)
+    return ", ".join(parts[:-1]) + " y " + parts[-1]
+
+
 def validate_working_hours(
     doctor: Doctor, starts_at: datetime, ends_at: datetime, tz: ZoneInfo
 ) -> None:
@@ -102,11 +136,14 @@ def validate_working_hours(
     day_key = DAY_ABBR[local_start.weekday()]
     schedule = working_hours.get(day_key, [])
 
+    who = doctor_display_name(doctor)
+    article = "La" if (doctor.title or "").lower().startswith("dra") else "El"
+    subject = f"{article} {who}" if who else "El doctor"
     if not schedule:
         raise HTTPException(
             status_code=422,
             detail=(
-                f"El doctor no atiende los {_DAY_NAMES_ES[local_start.weekday()]}. "
+                f"{subject} no atiende los {_DAY_NAMES_PLURAL_ES[local_start.weekday()]}. "
                 "Por favor selecciona otro día."
             ),
         )
@@ -127,15 +164,7 @@ def validate_working_hours(
         except (KeyError, ValueError):
             continue
 
-    schedule_str = ", ".join(
-        f"{b.get('start', '?')}–{b.get('end', '?')}"
-        for b in schedule
-        if isinstance(b, dict)
-    )
     raise HTTPException(
         status_code=422,
-        detail=(
-            f"El horario solicitado está fuera del horario del doctor. "
-            f"Horario disponible ese día: {schedule_str}."
-        ),
+        detail=f"{subject} atiende ese día {_fmt_blocks(schedule)}.",
     )
