@@ -99,6 +99,7 @@ async def create_reschedule_request(
         starts_at=appt.starts_at,
         patient_note=body.patient_note,
         background_tasks=background_tasks,
+        clinic_tz=appt.clinic.timezone if appt.clinic else None,
     )
 
     return RescheduleRequestResponse.model_validate(req)

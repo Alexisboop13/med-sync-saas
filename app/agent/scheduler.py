@@ -52,6 +52,7 @@ class ReminderTask:
     patient_phone: str | None
     doctor_name: str
     clinic_name: str
+    clinic_timezone: str | None
     starts_at: datetime
     ends_at: datetime
     magic_token: str | None
@@ -127,6 +128,7 @@ async def _get_pending_reminders(db: AsyncSession) -> List[ReminderTask]:
             patient_phone=patient_phone,
             doctor_name=full_doctor,
             clinic_name=clinic.name if clinic else "MedSync",
+            clinic_timezone=clinic.timezone if clinic else None,
             starts_at=appt.starts_at,
             ends_at=appt.ends_at,
             magic_token=appt.magic_token,

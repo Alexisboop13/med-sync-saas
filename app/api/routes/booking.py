@@ -33,11 +33,10 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-import pytz
 
 from app.core.config import settings
 from app.core.crypto import _load_keyring, make_search_hash
-from app.core.email import send_booking_confirmation
+from app.core.email import fmt_date_es, fmt_time_es, send_booking_confirmation, to_clinic_time
 from app.core.limiter import limiter
 from app.core.whatsapp import format_appointment_confirmation, send_whatsapp, whatsapp_api_enabled
 from app.db.session import get_db
@@ -469,15 +468,13 @@ async def create_public_booking(
         reason=body.reason,
         magic_link_url=magic_link_url,
         background_tasks=background_tasks,
+        clinic_tz=clinic.timezone,
     )
 
     # WhatsApp confirmation (solo en modo automático — WHATSAPP_MODE=api)
     if body.patient_phone and whatsapp_api_enabled():
-        try:
-            tz = pytz.timezone(clinic.timezone or "America/Mexico_City")
-            starts_local = body.starts_at.astimezone(tz).strftime("%A %d de %B %Y a las %H:%M")
-        except Exception:
-            starts_local = body.starts_at.strftime("%Y-%m-%d %H:%M UTC")
+        local = to_clinic_time(body.starts_at, clinic.timezone)
+        starts_local = f"{fmt_date_es(local)}, {fmt_time_es(local)}"
         wa_msg = format_appointment_confirmation(
             patient_name=body.patient_name,
             doctor_name=doctor_name,
