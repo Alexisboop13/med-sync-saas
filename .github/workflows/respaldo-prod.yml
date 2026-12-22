@@ -1,0 +1,198 @@
+# Respaldo nocturno de la base de prod (Neon medsync-prod).
+#
+# - Corre cada noche, a mano (Actions > "Respaldo de prod" > Run workflow) y
+#   cuando cambia este archivo.
+# - pg_dump 18 (prod corre Postgres 18; pg_dump no puede ser más viejo que el servidor).
+# - Antes de guardarlo, restaura el respaldo en un Postgres 18 desechable del
+#   runner para comprobar que sirve.
+# - El repo es público: los artifacts se pueden descargar por cualquiera con
+#   cuenta de GitHub. Por eso el respaldo se sube CIFRADO (gpg, AES-256) con
+#   la frase del secret BACKUP_PASSPHRASE. Nunca se sube el .dump sin cifrar.
+# - Los logs también son públicos: no se imprime nada de la conexión ni datos,
+#   solo nombres de tablas y conteos.
+#
+# Secrets requeridos (Settings > Secrets and variables > Actions):
+#   PROD_DATABASE_URL  cadena de conexión de Neon medsync-prod
+#   BACKUP_PASSPHRASE  frase para cifrar los respaldos (20+ caracteres)
+
+name: Respaldo de prod
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # 09:00 UTC = 03:00 en CDMX
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/respaldo-prod.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo-prod
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    services:
+      verif:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: verificacion
+          POSTGRES_DB: verif
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      PGCONNECT_TIMEOUT: "30"
+      VERIF_URL: postgresql://postgres:verificacion@localhost:5432/verif
+
+    steps:
+      - name: Revisar que existan los secrets
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          ok=1
+          if [ -z "$PROD_DATABASE_URL" ]; then
+            echo "::error::Falta el secret PROD_DATABASE_URL."; ok=0
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::Falta el secret BACKUP_PASSPHRASE o tiene menos de 20 caracteres."; ok=0
+          fi
+          [ "$ok" = 1 ]
+
+      - name: Instalar pg_dump 18
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Preparar la conexión
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          url="$PROD_DATABASE_URL"
+          # Acepta también la forma que usa la app (postgresql+asyncpg://...?ssl=require).
+          url="${url/postgresql+asyncpg:\/\//postgresql://}"
+          url="$(printf '%s' "$url" | sed -E 's/([?&])ssl=require/\1sslmode=require/')"
+          # Neon recomienda pg_dump por la conexión directa, no por el pooler.
+          url="${url/-pooler./.}"
+          case "$url" in
+            *sslmode=*) ;;
+            *\?*) url="${url}&sslmode=require" ;;
+            *)    url="${url}?sslmode=require" ;;
+          esac
+          echo "::add-mask::$url"
+          {
+            echo "PGURL<<__FIN_PGURL__"
+            echo "$url"
+            echo "__FIN_PGURL__"
+          } >> "$GITHUB_ENV"
+
+      - name: pg_dump
+        run: |
+          set -euo pipefail
+          pg_dump --version
+          # Solo lectura: la sesión no puede escribir aunque algo saliera mal.
+          export PGOPTIONS="-c default_transaction_read_only=on"
+          echo "Servidor: $(psql "$PGURL" -XAtc 'show server_version')"
+          for intento in 1 2 3; do
+            if pg_dump "$PGURL" --format=custom --compress=9 \
+                 --no-owner --no-privileges --no-publications --no-subscriptions \
+                 --file=medsync.dump; then
+              break
+            fi
+            if [ "$intento" = 3 ]; then
+              echo "::error::pg_dump falló 3 veces."; exit 1
+            fi
+            echo "pg_dump falló (intento $intento); reintento en 20 s (Neon puede estar despertando)."
+            sleep 20
+          done
+          ls -l medsync.dump
+          pg_restore --list medsync.dump | grep -q "TABLE public alembic_version" \
+            || { echo "::error::El respaldo no trae la tabla alembic_version."; exit 1; }
+          # Conteos en prod, para compararlos con la restauración.
+          psql "$PGURL" -XAt -v ON_ERROR_STOP=1 -f - > conteo_prod.txt <<'SQL'
+          select 'alembic ' || string_agg(version_num, ',') from alembic_version;
+          select 'tablas ' || count(*) from information_schema.tables
+            where table_schema = 'public' and table_type = 'BASE TABLE';
+          select 'clinics ' || count(*) from clinics;
+          select 'users ' || count(*) from users;
+          select 'patients ' || count(*) from patients;
+          select 'appointments ' || count(*) from appointments;
+          select 'medical_records ' || count(*) from medical_records;
+          select 'audit_logs ' || count(*) from audit_logs;
+          SQL
+
+      - name: Comprobar el respaldo restaurándolo en un Postgres 18 desechable
+        run: |
+          set -euo pipefail
+          pg_restore --dbname="$VERIF_URL" --no-owner --no-privileges --exit-on-error medsync.dump
+          psql "$VERIF_URL" -XAt -v ON_ERROR_STOP=1 -f - > conteo_restaurado.txt <<'SQL'
+          select 'alembic ' || string_agg(version_num, ',') from alembic_version;
+          select 'tablas ' || count(*) from information_schema.tables
+            where table_schema = 'public' and table_type = 'BASE TABLE';
+          select 'clinics ' || count(*) from clinics;
+          select 'users ' || count(*) from users;
+          select 'patients ' || count(*) from patients;
+          select 'appointments ' || count(*) from appointments;
+          select 'medical_records ' || count(*) from medical_records;
+          select 'audit_logs ' || count(*) from audit_logs;
+          SQL
+          echo "Prod:";        cat conteo_prod.txt
+          echo "Restaurado:";  cat conteo_restaurado.txt
+          # Las tablas y la versión de alembic tienen que coincidir. Los conteos
+          # pueden variar un poco si alguien escribió durante el respaldo.
+          for k in alembic tablas; do
+            a="$(grep "^$k " conteo_prod.txt)"; b="$(grep "^$k " conteo_restaurado.txt)"
+            [ "$a" = "$b" ] || { echo "::error::No coincide '$k': prod=[$a] restaurado=[$b]"; exit 1; }
+          done
+          {
+            echo "### Respaldo comprobado"
+            echo '```'
+            paste -d'|' conteo_prod.txt conteo_restaurado.txt | sed 's/|/   →  restaurado: /'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cifrar el respaldo
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          nombre="medsync-prod-$(date -u +%Y-%m-%d_%H%MZ)"
+          mkdir salida
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "salida/$nombre.dump.gpg" medsync.dump
+          shred -u medsync.dump
+          (cd salida && sha256sum "$nombre.dump.gpg" > "$nombre.dump.gpg.sha256")
+          ls -l salida
+          echo "NOMBRE=$nombre" >> "$GITHUB_ENV"
+
+      - name: Guardar como artifact (30 días)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NOMBRE }}
+          path: salida/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Aviso si falló
+        if: failure()
+        run: |
+          echo "::error::El respaldo de prod NO se hizo. Revisa el paso en rojo."
+          echo "### ❌ El respaldo de prod falló — revisa el paso en rojo" >> "$GITHUB_STEP_SUMMARY"
